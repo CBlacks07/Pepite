@@ -100,6 +100,8 @@ try {
   ok((await call('/api/circles/join', { cookie: abla.cookie, body: { code: created.data.inviteCode } })).data?.id === circleId, 'Abla rejoint');
   let c = (await call(`/api/circles/${circleId}`, { cookie: afi.cookie })).data;
   ok(c.members.length === 3 && c.members.every((m) => m.isNew), 'cercle complet, tous nouveaux (tirage équitable)');
+  const invitesOf = async (id) => (await sql`select count(*)::int as n from draw_tickets where user_id = ${id} and source = 'invite'`)[0].n;
+  ok((await invitesOf(afi.id)) === 0, "rejoindre un cercle ne donne plus de ticket « invitation » (anti faux comptes)");
   ok((await call(`/api/circles/${circleId}/draw`, { cookie: abla.cookie, body: { startsOn: plusDays(7) } })).status === 403, "seule l'organisatrice lance le tirage");
   const drawn = await call(`/api/circles/${circleId}/draw`, { cookie: afi.cookie, body: { startsOn: plusDays(7) } });
   ok(drawn.status === 200, `ordre tiré (code ${drawn.data?.seed})`);
@@ -120,6 +122,8 @@ try {
   ok((await call(`/api/rounds/${roundId}/validate`, { cookie: other.cookie, body: { memberId: payer.id } })).status === 403, `${other.name} ne peut pas valider à la place de ${ben.name}`);
   const val = await call(`/api/rounds/${roundId}/validate`, { cookie: ben.cookie, body: { memberId: payer.id } });
   ok(val.status === 200 && Number.isInteger(val.data.ticket), `${ben.name} valide : ticket N° ${val.data?.ticket} pour ${payer.name}`);
+  let expectedInvites = payer.id !== afi.id ? 1 : 0;
+  ok((await invitesOf(afi.id)) === expectedInvites, `ticket « invitation » pour l'organisatrice après le 1er versement validé de ${payer.name} : ${expectedInvites}`);
   const msg = `Petit rappel pour la cagnotte de ${ben.name}.`;
   ok((await call(`/api/rounds/${roundId}/remind`, { cookie: ben.cookie, body: { memberId: other.id, message: msg } })).status === 200, `rappel privé à ${other.name}`);
   const home = (await call('/api/home', { cookie: other.cookie })).data;
@@ -143,6 +147,8 @@ try {
   ok((await contribOf(other.id)).status === 'due', 'le versement repasse en attente');
   const forced = await call(`/api/admin/contributions/${k.id}/resolve`, { cookie: afi.cookie, body: { decision: 'paid', note: 'Espèces confirmées par les deux' } });
   ok(forced.status === 200 && (await contribOf(other.id)).status === 'paid', "litige : versement validé par l'admin");
+  expectedInvites += other.id !== afi.id ? 1 : 0;
+  ok((await invitesOf(afi.id)) === expectedInvites, `validation par l'admin : ticket « invitation » aussi accordé (${expectedInvites} au total)`);
   const feed = (await call('/api/home', { cookie: ben.cookie })).data.feed;
   ok(feed.some((e) => e.kind === 'contribution_validated' && e.actor === null), 'le fil affiche une validation par le support');
 
@@ -178,6 +184,32 @@ try {
   ok((await call(`/api/admin/winners/${winners[0].id}/delivered`, { cookie: afi.cookie, body: {} })).status === 200, 'lot marqué comme remis');
   const actions = await sql`select count(*)::int as n from admin_actions where admin_id = ${afi.id}`;
   ok(actions[0].n >= 8, `${actions[0].n} actions inscrites au journal`);
+
+  console.log('\nRythmes « chaque jour » et « tous les N jours »');
+  const rhythmCircle = async (body) => {
+    const r = await call('/api/circles', { cookie: komlan.cookie, body: { name: 'Rythme', amount: 500, size: 3, newMembersLast: false, depositRequired: false, ...body } });
+    if (r.status !== 201) return r;
+    for (const u of [afi, abla]) await call('/api/circles/join', { cookie: u.cookie, body: { code: r.data.inviteCode } });
+    await call(`/api/circles/${r.data.id}/draw`, { cookie: komlan.cookie, body: { startsOn: plusDays(1) } });
+    return { status: 201, rounds: (await call(`/api/circles/${r.data.id}`, { cookie: komlan.cookie })).data.rounds };
+  };
+  const gaps = (rounds) => rounds.slice(1).map((r, i) => (Date.parse(r.dueOn) - Date.parse(rounds[i].dueOn)) / 864e5);
+  const daily = await rhythmCircle({ frequency: 'daily' });
+  ok(daily.status === 201 && gaps(daily.rounds).every((g) => g === 1), 'cercle « chaque jour » : un tour par jour, 500 F CFA accepté');
+  const every3 = await rhythmCircle({ frequency: 'days', periodDays: 3 });
+  ok(every3.status === 201 && gaps(every3.rounds).every((g) => g === 3), 'cercle « tous les 3 jours » : tours espacés de 3 jours');
+  ok((await call('/api/circles', { cookie: komlan.cookie, body: { name: 'X', amount: 500, size: 3, frequency: 'days', newMembersLast: false, depositRequired: false } })).status === 400, 'tous les N jours sans nombre de jours : refusé');
+  ok((await call('/api/circles', { cookie: komlan.cookie, body: { name: 'X', amount: 500, size: 3, frequency: 'days', periodDays: 1, newMembersLast: false, depositRequired: false } })).status === 400, 'tous les 1 jour : refusé (utiliser « chaque jour »)');
+
+  console.log('\nNuméro WhatsApp facultatif');
+  ok((await call('/api/me', { method: 'PATCH', cookie: komlan.cookie, body: { whatsapp: '123' } })).status === 400, 'numéro invalide refusé');
+  ok((await call('/api/me', { method: 'PATCH', cookie: komlan.cookie, body: { whatsapp: '90 12 34 56' } })).status === 200, 'numéro togolais à 8 chiffres accepté');
+  ok((await sql`select whatsapp from users where id = ${komlan.id}`)[0].whatsapp === '+22890123456', 'enregistré au format +228…');
+  ok((await call('/api/profile', { cookie: komlan.cookie })).data.user.whatsapp === '+22890123456', 'visible dans son profil');
+  const asOther = await call(`/api/circles/${circleId}`, { cookie: abla.cookie });
+  ok(!JSON.stringify(asOther.data).includes('22890123456'), "invisible pour les autres membres du cercle");
+  ok((await call(`/admin/membres/${komlan.id}`, { cookie: afi.cookie })).text.includes('90 12 34 56'), "visible par l'admin");
+  ok((await call('/api/me', { method: 'PATCH', cookie: komlan.cookie, body: { whatsapp: '' } })).status === 200 && (await sql`select whatsapp from users where id = ${komlan.id}`)[0].whatsapp === null, 'numéro retiré');
 
   console.log('\nDéconnexion');
   const out = await call('/api/auth/logout', { cookie: payer.cookie, body: {} });

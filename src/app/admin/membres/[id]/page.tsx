@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 
 import { BlockUserButton, FreeTicketButton } from '@/components/admin/actions';
 import { ChevronLeft } from '@/components/icons';
+import { WhatsappLink } from '@/components/WhatsappLink';
 import { fcfa, monthOf, per, relative, ticketNo } from '@/lib/format';
 import { ADMIN_ACTION, CIRCLE_STATUS, TICKET_SOURCE } from '@/lib/labels';
 import { getUserDetail, requireAdminPage } from '@/server/admin';
@@ -31,6 +32,7 @@ export default async function AdminMember({ params }: { params: Promise<{ id: st
             <div className="sub">
               Inscrit en {monthOf(u.createdAt)} · {u.isAdmin ? 'Administrateur' : 'Membre'}
             </div>
+            <WhatsappLink number={u.whatsapp} text={`Bonjour ${u.name}, c'est l'équipe Pépite.`} />
           </div>
         </div>
         {u.id !== admin.id && (
@@ -91,7 +93,7 @@ export default async function AdminMember({ params }: { params: Promise<{ id: st
                       </Link>
                     </td>
                     <td>
-                      {fcfa(c.amount)} {per(c.frequency)}
+                      {fcfa(c.amount)} {per(c.frequency, c.periodDays)}
                     </td>
                     <td>
                       {c.role === 'organizer' ? 'Organisateur' : 'Membre'}

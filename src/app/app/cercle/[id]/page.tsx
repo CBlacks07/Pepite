@@ -1,10 +1,11 @@
 'use client';
 
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 
 import { A } from '@/components/A';
 import {
+  MessageCircle,
   Banknote,
   BellRing,
   CalendarClock,
@@ -35,6 +36,7 @@ import { useToast } from '@/components/Toast';
 import { ErrorNotice, FormError, PageSkeleton, Spinner, StatusPill } from '@/components/ui';
 import { dateLong, dateShort, fcfa, initial, per } from '@/lib/format';
 import { useIsClient } from '@/lib/hooks';
+import { whatsappShareLink } from '@/lib/phone';
 import { useCircle, useDeclare, useRemind, useValidate } from '@/lib/queries';
 import type { CircleData, Method } from '@/lib/types';
 import { TEXT } from '@/lib/rules';
@@ -52,6 +54,7 @@ const METHOD_LABEL: Record<Method, string> = { mobile_money: 'Mobile money', ban
 export default function Cercle() {
   const { id } = useParams<{ id: string }>();
   const q = useCircle(id);
+  const isClient = useIsClient();
 
   if (q.isPending) return <PageSkeleton />;
   if (q.isError)
@@ -66,6 +69,7 @@ export default function Cercle() {
     );
 
   const d = q.data;
+  const origin = isClient ? window.location.origin : '';
   return (
     <div className="view">
       <A href="/app" className="back">
@@ -76,12 +80,18 @@ export default function Cercle() {
         <div>
           <h1 className="h-app">{d.circle.name}</h1>
           <div className="sub">
-            {fcfa(d.circle.amount)} {per(d.circle.frequency)} · {d.circle.size} membres
+            {fcfa(d.circle.amount)} {per(d.circle.frequency, d.circle.periodDays)} · {d.circle.size} membres
             {d.current ? ` · tour ${d.current.number} sur ${d.circle.size}` : ''}
           </div>
         </div>
         {d.circle.drawSeed && (
           <div className="actions">
+            {d.current && d.circle.status === 'active' && (
+              <a className="btn small wa" href={whatsappShareLink(circleRecap(d, origin))} target="_blank" rel="noopener noreferrer">
+                <MessageCircle strokeWidth={1.9} aria-hidden />
+                Envoyer le point sur WhatsApp
+              </a>
+            )}
             <A href={`/app/cercle/${d.circle.id}/ordre`} className="btn small ghost">
               <Dices strokeWidth={1.9} aria-hidden />
               Tirage de l'ordre
@@ -92,6 +102,27 @@ export default function Cercle() {
       {d.circle.status === 'forming' ? <Forming d={d} /> : <Active d={d} />}
     </div>
   );
+}
+
+/** Le point du tour, prêt à coller dans le groupe WhatsApp du cercle. */
+function circleRecap(d: CircleData, origin: string): string {
+  const cur = d.current;
+  if (!cur) return '';
+  const name = (uid: string) => d.members.find((m) => m.id === uid)?.name ?? 'Un membre';
+  const others = cur.contributions.filter((k) => k.memberId !== cur.beneficiaryId);
+  const list = (s: string[]) => (s.length ? s.map(name).join(', ') : 'personne');
+  const paid = others.filter((k) => k.status === 'paid').map((k) => k.memberId);
+  const sent = others.filter((k) => k.status === 'sent').map((k) => k.memberId);
+  const due = others.filter((k) => k.status === 'due').map((k) => k.memberId);
+  return [
+    `${d.circle.name}, tour ${cur.number} sur ${d.circle.size} : cagnotte de ${fcfa(d.circle.amount * d.circle.size)} pour ${name(cur.beneficiaryId)}, versements avant le ${dateLong(cur.dueOn)}.`,
+    `Payé : ${list(paid)}.`,
+    sent.length ? `Reçu à valider : ${list(sent)}.` : '',
+    `En attente : ${list(due)}.`,
+    origin ? `Suivre le cercle : ${origin}/app/cercle/${d.circle.id}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 /* ---------- Cercle en formation : invitation ---------- */
@@ -106,7 +137,7 @@ function Forming({ d }: { d: CircleData }) {
   const full = d.members.length >= c.size;
   const organizer = d.members.find((m) => m.role === 'organizer');
   const text =
-    `Rejoins mon cercle « ${c.name} » sur Pépite : ${fcfa(c.amount)} ${per(c.frequency)}, ${c.size} membres. ` +
+    `Rejoins mon cercle « ${c.name} » sur Pépite : ${fcfa(c.amount)} ${per(c.frequency, c.periodDays)}, ${c.size} membres. ` +
     `Code d'invitation : ${c.inviteCode}` +
     (origin ? `\n${origin}/rejoindre?code=${c.inviteCode}` : '');
 
@@ -136,13 +167,17 @@ function Forming({ d }: { d: CircleData }) {
           <div className="code">{c.inviteCode}</div>
           <div className="msg">{text}</div>
           <div className="btn-row">
+            <a className="btn" href={whatsappShareLink(text)} target="_blank" rel="noopener noreferrer">
+              <MessageCircle strokeWidth={1.9} aria-hidden />
+              Inviter sur WhatsApp
+            </a>
             {canShare && (
-              <button type="button" className="btn" onClick={share}>
+              <button type="button" className="btn ghost" onClick={share}>
                 <Share strokeWidth={1.9} aria-hidden />
                 Partager l'invitation
               </button>
             )}
-            <button type="button" className={`btn${canShare ? ' ghost' : ''}`} onClick={copy}>
+            <button type="button" className="btn ghost" onClick={copy}>
               <Copy strokeWidth={1.9} aria-hidden />
               Copier l'invitation
             </button>
@@ -201,12 +236,29 @@ function Forming({ d }: { d: CircleData }) {
 
 /* ---------- Cercle actif : le bocal et les versements ---------- */
 
+/** Lien « J'ai payé » de l'accueil (?payer=<tour>) : la feuille de paiement s'ouvre directement. */
+function payTargetFromLink(d: CircleData, roundId: string | null): PayTarget | null {
+  if (!roundId) return null;
+  const name = (uid: string) => d.members.find((m) => m.id === uid)?.name ?? 'Un membre';
+  const cur = d.current;
+  if (cur && cur.roundId === roundId && cur.beneficiaryId !== d.me) {
+    const k = cur.contributions.find((x) => x.memberId === d.me);
+    if (k?.status === 'due') return { roundId, number: cur.number, beneficiary: name(cur.beneficiaryId), dueOn: cur.dueOn };
+  }
+  const late = d.late.find((l) => l.roundId === roundId && l.memberId === d.me && l.status === 'due');
+  if (late) return { roundId, number: late.number, beneficiary: name(late.beneficiaryId), dueOn: late.dueOn };
+  return null;
+}
+
 function Active({ d }: { d: CircleData }) {
   const toast = useToast();
   const declare = useDeclare();
   const validate = useValidate();
   const remind = useRemind();
-  const [pay, setPay] = useState<PayTarget | null>(null);
+  const payer = useSearchParams().get('payer');
+  const isClient = useIsClient();
+  const origin = isClient ? window.location.origin : '';
+  const [pay, setPay] = useState<PayTarget | null>(() => payTargetFromLink(d, payer));
   const [rem, setRem] = useState<RemindTarget | null>(null);
   const [method, setMethod] = useState<Method>('mobile_money');
   const [reference, setReference] = useState('');
@@ -285,51 +337,6 @@ function Active({ d }: { d: CircleData }) {
     <>
       <div className="grid-2">
       <div className="col sticky">
-      <div className="card pb-4">
-      <div className="ringwrap">
-        <JarRing
-          members={ring}
-          onSelect={
-            done
-              ? undefined
-              : (m) => {
-                  if (m.id === d.me) {
-                    if (!iReceive) openPay({ roundId: cur.roundId, number: cur.number, beneficiary: ben, dueOn: cur.dueOn });
-                  } else if (cur.remindedIds.includes(m.id)) toast(`Rappel déjà envoyé à ${m.label}.`, BellRing);
-                  else openRemind(curTarget(m.id));
-                }
-          }
-        />
-      </div>
-      <div className="amount num">
-        {fcfa(paid * c.amount)}
-        <small>sur {fcfa(c.size * c.amount)}</small>
-      </div>
-      <p className="sub center m-t6">
-        {done
-          ? 'Cercle terminé : chacun a reçu sa cagnotte.'
-          : `Tour ${cur.number} : cagnotte pour ${iReceive ? 'toi' : ben}. Versements avant le ${dateLong(cur.dueOn)}.`}
-      </p>
-      <div className="counts">
-        <span className="pill p-paid">
-          <Check strokeWidth={2.4} aria-hidden />
-          {paid} {paid > 1 ? 'payés' : 'payé'}
-        </span>
-        {sent > 0 && (
-          <span className="pill p-sent">
-            <Hourglass strokeWidth={2.4} aria-hidden />
-            {sent} {sent > 1 ? 'reçus' : 'reçu'} à valider
-          </span>
-        )}
-        {due > 0 && (
-          <span className="pill p-due">
-            <Clock strokeWidth={2.4} aria-hidden />
-            {due} en attente
-          </span>
-        )}
-      </div>
-      </div>
-
       {done ? (
         <div className="card cta ok">
           <div className="row">
@@ -391,6 +398,17 @@ function Active({ d }: { d: CircleData }) {
               <div className="sub">{ben} valide dès que l'argent arrive.</div>
             </div>
           </div>
+          <a
+            className="btn small wa"
+            href={whatsappShareLink(
+              `J'ai envoyé ma part de ${fcfa(c.amount)} pour « ${c.name} » (tour ${cur.number})${mine?.reference ? `, référence ${mine.reference}` : ''}. Tu peux la valider sur Pépite : ${origin}/app/cercle/${c.id}`,
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MessageCircle strokeWidth={1.9} aria-hidden />
+            Prévenir {ben} sur WhatsApp
+          </a>
         </div>
       ) : (
         <div className="card cta ok">
@@ -405,6 +423,51 @@ function Active({ d }: { d: CircleData }) {
           </div>
         </div>
       )}
+
+      <div className="card pb-4">
+      <div className="ringwrap">
+        <JarRing
+          members={ring}
+          onSelect={
+            done
+              ? undefined
+              : (m) => {
+                  if (m.id === d.me) {
+                    if (!iReceive) openPay({ roundId: cur.roundId, number: cur.number, beneficiary: ben, dueOn: cur.dueOn });
+                  } else if (cur.remindedIds.includes(m.id)) toast(`Rappel déjà envoyé à ${m.label}.`, BellRing);
+                  else openRemind(curTarget(m.id));
+                }
+          }
+        />
+      </div>
+      <div className="amount num">
+        {fcfa(paid * c.amount)}
+        <small>sur {fcfa(c.size * c.amount)}</small>
+      </div>
+      <p className="sub center m-t6">
+        {done
+          ? 'Cercle terminé : chacun a reçu sa cagnotte.'
+          : `Tour ${cur.number} : cagnotte pour ${iReceive ? 'toi' : ben}. Versements avant le ${dateLong(cur.dueOn)}.`}
+      </p>
+      <div className="counts">
+        <span className="pill p-paid">
+          <Check strokeWidth={2.4} aria-hidden />
+          {paid} {paid > 1 ? 'payés' : 'payé'}
+        </span>
+        {sent > 0 && (
+          <span className="pill p-sent">
+            <Hourglass strokeWidth={2.4} aria-hidden />
+            {sent} {sent > 1 ? 'reçus' : 'reçu'} à valider
+          </span>
+        )}
+        {due > 0 && (
+          <span className="pill p-due">
+            <Clock strokeWidth={2.4} aria-hidden />
+            {due} en attente
+          </span>
+        )}
+      </div>
+      </div>
       </div>
 
       <div className="col">
@@ -648,6 +711,10 @@ function Active({ d }: { d: CircleData }) {
               {remind.isPending ? <Spinner /> : <BellRing strokeWidth={1.9} aria-hidden />}
               <span>Envoyer le rappel</span>
             </button>
+            <a className="btn wa" href={whatsappShareLink(message)} target="_blank" rel="noopener noreferrer">
+              <MessageCircle strokeWidth={1.9} aria-hidden />
+              Envoyer sur WhatsApp
+            </a>
             {rem.iAmBeneficiary && (
               <button
                 type="button"
@@ -677,7 +744,7 @@ function Rules({ d }: { d: CircleData }) {
         <li>
           <CalendarClock strokeWidth={1.9} aria-hidden />
           <span>
-            Versement de {fcfa(c.amount)} {per(c.frequency)}, avant chaque date limite.
+            Versement de {fcfa(c.amount)} {per(c.frequency, c.periodDays)}, avant chaque date limite.
           </span>
         </li>
         <li>

@@ -6,6 +6,7 @@ import { useState, type CSSProperties } from 'react';
 
 import { BadgeCheck, CalendarCheck, Check, Copy, KeyRound, Lock, LogOut, UserPlus } from '@/components/icons';
 import { useToast } from '@/components/Toast';
+import { WhatsappForm } from '@/components/WhatsappForm';
 import { ErrorNotice, FormError, PageSkeleton, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fcfa, initial, monthOf } from '@/lib/format';
@@ -235,6 +236,9 @@ export default function Profil() {
               ? `${d.stats.onTime} versement${d.stats.onTime > 1 ? 's' : ''} à l'heure sur ${d.stats.payments}.`
               : 'Aucun versement compté pour le moment.'}
           </p>
+
+          <h2 className="section-h">Ton numéro WhatsApp</h2>
+          <WhatsappForm initial={d.user.whatsapp} />
 
           <h2 className="section-h">Code de secours</h2>
           <div className="card">

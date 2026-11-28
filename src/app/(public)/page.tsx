@@ -1,19 +1,8 @@
 import Link from 'next/link';
 
-import { Check, X } from '@/components/icons';
-import { fcfa } from '@/lib/format';
+import { Check, Ticket, Users, Wallet, X } from '@/components/icons';
+import { JarDemo } from '@/components/JarDemo';
 import { drawTime, maxTicketsText } from '@/lib/rules';
-
-// Exemple de la page d'accueil : le carnet d'un vrai cercle, tel que Pépite le tient.
-// 10 cousins, 25 000 F CFA par mois ; ce mois-ci, c'est le tour de Komlan.
-const LEDGER: { n: number; name: string; date: string; state: 'done' | 'now' | 'next' }[] = [
-  { n: 1, name: 'Abla', date: '30 août', state: 'done' },
-  { n: 2, name: 'Yao', date: '30 sept.', state: 'done' },
-  { n: 3, name: 'Essi', date: '30 oct.', state: 'done' },
-  { n: 4, name: 'Komlan', date: '30 nov.', state: 'now' },
-  { n: 5, name: 'Afi', date: '30 déc.', state: 'next' },
-  { n: 6, name: 'Kossi', date: '30 janv.', state: 'next' },
-];
 
 const STEPS = [
   {
@@ -57,7 +46,6 @@ const FAQ = [
   },
 ];
 
-const STATE_LABEL = { done: 'Reçu', now: 'En cours', next: 'À venir' } as const;
 
 export default function Home() {
   return (
@@ -65,10 +53,11 @@ export default function Home() {
       <div className="wrap">
         <section className="hero-site">
           <div className="hero-copy">
-            <h1>La tontine entre proches, sans cahier ni oubli</h1>
+            <h1>La tontine entre proches, sans relances ni disputes</h1>
             <p className="lede">
-              Pépite tient le carnet à ta place : l'ordre des tours, les dates, qui a versé et qui doit encore le faire.
-              Chacun reçoit la cagnotte à son tour.
+              Pépite rappelle les dates à ta place, garde la preuve de chaque versement Mixx ou Flooz et tire l'ordre des
+              tours au sort, devant tout le monde. Chacun reçoit la cagnotte à son tour, et payer à l'heure fait gagner des
+              tickets pour le tirage du dimanche.
             </p>
             <div className="hero-actions">
               <Link href="/connexion" className="btn">
@@ -81,64 +70,50 @@ export default function Home() {
             <p className="hero-note">Gratuit. L'argent passe directement entre vous : Pépite ne le touche jamais.</p>
           </div>
 
-          <figure className="ledger" aria-label="Exemple : le carnet du cercle Les cousins">
-            <header className="ledger-head">
-              <div>
-                <div className="ledger-name">Les cousins</div>
-                <div className="sub">{fcfa(25_000)} par mois, 10 membres</div>
-              </div>
-              <span className="ledger-turn">Tour 4 sur 10</span>
-            </header>
-
-            <div className="ledger-pot">
-              <div className="sub">Cagnotte de Komlan, à verser avant le 30 novembre</div>
-              <div className="ledger-amount num">
-                {fcfa(150_000)} <small>sur {fcfa(250_000)}</small>
-              </div>
-              <div className="ledger-bar" role="img" aria-label="6 parts validées sur 10, 1 à valider">
-                {Array.from({ length: 10 }, (_, i) => (
-                  <i key={i} className={i < 6 ? 'paid' : i === 6 ? 'sent' : undefined} />
-                ))}
-              </div>
-              <div className="ledger-legend">
-                <span>
-                  <i className="paid" />6 validés
-                </span>
-                <span>
-                  <i className="sent" />1 à valider
-                </span>
-                <span>
-                  <i />3 attendus
-                </span>
-              </div>
-            </div>
-
-            <table className="ledger-table">
-              <thead>
-                <tr>
-                  <th scope="col">Tour</th>
-                  <th scope="col">Reçoit</th>
-                  <th scope="col">Date</th>
-                  <th scope="col" className="r">
-                    État
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {LEDGER.map((row) => (
-                  <tr key={row.n} className={row.state}>
-                    <td className="num">{row.n}</td>
-                    <td>{row.name}</td>
-                    <td className="num">{row.date}</td>
-                    <td className="r">{STATE_LABEL[row.state]}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <figcaption className="ledger-foot">Encore 4 tours, jusqu'en mai 2027.</figcaption>
-          </figure>
+          <JarDemo />
         </section>
       </div>
+
+      <section className="section">
+        <div className="wrap">
+          <h2 className="section-title">Ce que chacun y gagne</h2>
+          <div className="grid-3 gains">
+            <div className="card gain">
+              <span className="itile">
+                <Users strokeWidth={1.9} aria-hidden />
+              </span>
+              <b>Tu organises</b>
+              <ul className="plain-list">
+                <li>Plus besoin de relancer : les rappels partent à ta place, en privé.</li>
+                <li>Chaque versement est noté avec sa référence : fini les « j'ai payé » contre « non ».</li>
+                <li>L'ordre est tiré au sort avec un code vérifiable : personne ne te soupçonne de favoritisme.</li>
+              </ul>
+            </div>
+            <div className="card gain">
+              <span className="itile">
+                <Wallet strokeWidth={1.9} aria-hidden />
+              </span>
+              <b>Tu cotises</b>
+              <ul className="plain-list">
+                <li>Tu vois à tout moment qui a payé, qui reçoit et quand vient ton tour.</li>
+                <li>Ton reçu est gardé : en cas de désaccord, la preuve est là.</li>
+                <li>Payer à l'heure fait monter ton score de fiabilité, qui ouvrira l'accès à de plus gros cercles.</li>
+              </ul>
+            </div>
+            <div className="card gain">
+              <span className="itile gold">
+                <Ticket strokeWidth={1.9} aria-hidden />
+              </span>
+              <b>Le dimanche</b>
+              <ul className="plain-list">
+                <li>Chaque versement à l'heure te donne un ticket.</li>
+                <li>Des lots offerts par des partenaires sont tirés au sort à {drawTime}, heure de Lomé.</li>
+                <li>Ton épargne ne dépend jamais de la chance : le tirage est un bonus.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section className="section" id="comment">
         <div className="wrap">
@@ -167,7 +142,7 @@ export default function Home() {
             </p>
             <ul className="plain-list">
               <li>1 ticket pour chaque versement fait à l'heure et validé.</li>
-              <li>1 ticket quand une personne que tu invites rejoint son premier cercle.</li>
+              <li>1 ticket quand une personne que tu invites fait son premier versement validé.</li>
               <li>{maxTicketsText}. Les tickets ne s'achètent pas.</li>
               <li>
                 Participation gratuite possible sans versement : <Link href="/reglement">lire le règlement du jeu</Link>.
@@ -178,7 +153,7 @@ export default function Home() {
             {[
               ['48 213', "Versement à l'heure", 'Les cousins, tour 4'],
               ['48 214', "Versement à l'heure", 'Collègues du bureau, tour 2'],
-              ['51 902', 'Invitation acceptée', 'Edem a rejoint Projet moto'],
+              ['51 902', 'Invitation', 'Edem a fait son premier versement'],
             ].map(([no, src, det]) => (
               <div key={no} className="ticket">
                 <span className="no num">N° {no}</span>

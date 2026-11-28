@@ -9,14 +9,20 @@ import './globals.css';
 
 // Polices hébergées par l'appli (next/font) : rien n'est chargé depuis Google.
 const body = localFont({
-  src: './fonts/IBMPlexSans.woff2',
-  weight: '400 700',
+  src: [
+    { path: './fonts/Figtree_400Regular.ttf', weight: '400' },
+    { path: './fonts/Figtree_500Medium.ttf', weight: '500' },
+    { path: './fonts/Figtree_600SemiBold.ttf', weight: '600' },
+    { path: './fonts/Figtree_700Bold.ttf', weight: '700' },
+  ],
   variable: '--font-body',
   display: 'swap',
 });
 const display = localFont({
-  src: './fonts/Newsreader.woff2',
-  weight: '400 700',
+  src: [
+    { path: './fonts/BricolageGrotesque_700Bold.ttf', weight: '700' },
+    { path: './fonts/BricolageGrotesque_800ExtraBold.ttf', weight: '800' },
+  ],
   variable: '--font-display',
   display: 'swap',
 });

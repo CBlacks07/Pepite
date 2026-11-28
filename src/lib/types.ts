@@ -1,11 +1,28 @@
-export type Frequency = 'weekly' | 'monthly';
+export type Frequency = 'daily' | 'weekly' | 'monthly' | 'days';
 export type ContribStatus = 'due' | 'sent' | 'paid';
 export type CircleStatus = 'forming' | 'active' | 'completed';
 export type Method = 'mobile_money' | 'bank_transfer' | 'cash';
 
 export type User = { id: string; displayName: string | null; isAdmin: boolean };
 
+export type TodoItem =
+  | { kind: 'pay'; late: boolean; circleId: string; circle: string; amount: number; roundId: string; dueOn: string; beneficiary: string }
+  | { kind: 'validate'; circleId: string; circle: string; count: number }
+  | { kind: 'draw'; circleId: string; circle: string }
+  | {
+      kind: 'invite';
+      circleId: string;
+      circle: string;
+      missing: number;
+      inviteCode: string;
+      amount: number;
+      frequency: Frequency;
+      periodDays: number | null;
+      size: number;
+    };
+
 export type HomeData = {
+  todo: TodoItem[];
   user: { id: string; displayName: string };
   year: number;
   saved: number;
@@ -16,6 +33,7 @@ export type HomeData = {
     name: string;
     amount: number;
     frequency: Frequency;
+    periodDays: number | null;
     size: number;
     members: number;
     status: CircleStatus;
@@ -46,6 +64,7 @@ export type CircleData = {
     amount: number;
     currency: 'XOF';
     frequency: Frequency;
+    periodDays: number | null;
     size: number;
     status: CircleStatus;
     newMembersLast: boolean;
@@ -96,7 +115,7 @@ export type TicketsData = {
 export type MonthState = 'ontime' | 'late' | 'none' | 'current' | 'future';
 
 export type ProfileData = {
-  user: { id: string; displayName: string };
+  user: { id: string; displayName: string; whatsapp: string | null };
   memberSince: string;
   score: number | null;
   parts: { punctuality: number; seniority: number; completed: number };

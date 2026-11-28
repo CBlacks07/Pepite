@@ -11,12 +11,16 @@ export const TIMEZONE = 'Africa/Lome';
 export const CIRCLE = {
   nameMax: 40,
   /** Montant d'une part, en francs CFA. */
-  amountMin: 1_000,
+  amountMin: 100,
   amountMax: 1_000_000,
   amountDefault: 25_000,
   sizeMin: 3,
   sizeMax: 20,
   sizeDefault: 8,
+  /** Rythme « tous les N jours ». */
+  periodDaysMin: 2,
+  periodDaysMax: 90,
+  periodDaysDefault: 3,
   inviteCodeLength: 6,
 } as const;
 

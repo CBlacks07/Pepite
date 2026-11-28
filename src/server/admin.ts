@@ -5,6 +5,7 @@ import { notFound, redirect } from 'next/navigation';
 
 import { currentUser, type SessionUser } from './auth';
 import { db } from './db';
+import type { Rhythm } from '@/lib/format';
 import { DRAW, STALE_RECEIPT_DAYS, TIMEZONE } from '@/lib/rules';
 
 /** À appeler en tête de chaque page d'admin : 404 pour qui n'est pas admin. */
@@ -105,9 +106,9 @@ export async function listUsers(q: string) {
 export async function getUserDetail(id: string) {
   const sql = db();
   const [[u], circles, [counts], tickets, actions] = await Promise.all([
-    sql`select id, display_name, created_at, is_admin, blocked_at, blocked_reason from users where id = ${id}`,
+    sql`select id, display_name, created_at, is_admin, blocked_at, blocked_reason, whatsapp from users where id = ${id}`,
     sql`
-      select c.id, c.name, c.status, c.amount, c.frequency, m.role, m.position
+      select c.id, c.name, c.status, c.amount, c.frequency, c.period_days, m.role, m.position
       from circle_members m join circles c on c.id = m.circle_id
       where m.user_id = ${id} order by c.created_at desc
     `,
@@ -139,12 +140,14 @@ export async function getUserDetail(id: string) {
     isAdmin: u.is_admin as boolean,
     blockedAt: u.blocked_at ? (u.blocked_at as Date).toISOString() : null,
     blockedReason: u.blocked_reason as string | null,
+    whatsapp: u.whatsapp as string | null,
     circles: circles.map((c) => ({
       id: c.id as string,
       name: c.name as string,
       status: c.status as string,
       amount: c.amount as number,
-      frequency: c.frequency as 'weekly' | 'monthly',
+      frequency: c.frequency as Rhythm,
+      periodDays: (c.period_days as number | null) ?? null,
       role: c.role as string,
       position: c.position as number | null,
     })),
@@ -167,7 +170,7 @@ export async function getUserDetail(id: string) {
 export async function listCircles(q: string) {
   const term = q.trim();
   const rows = await db()`
-    select c.id, c.name, c.amount, c.frequency, c.size, c.status, c.invite_code, c.created_at,
+    select c.id, c.name, c.amount, c.frequency, c.period_days, c.size, c.status, c.invite_code, c.created_at,
            u.display_name as organizer,
            (select count(*) from circle_members m where m.circle_id = c.id)::int as members,
            (select count(*) from contributions k join rounds r on r.id = k.round_id
@@ -181,7 +184,8 @@ export async function listCircles(q: string) {
     id: c.id as string,
     name: c.name as string,
     amount: c.amount as number,
-    frequency: c.frequency as 'weekly' | 'monthly',
+    frequency: c.frequency as Rhythm,
+      periodDays: (c.period_days as number | null) ?? null,
     size: c.size as number,
     status: c.status as string,
     inviteCode: c.invite_code as string,
@@ -220,7 +224,8 @@ export async function getCircleDetail(id: string) {
     id: c.id as string,
     name: c.name as string,
     amount: c.amount as number,
-    frequency: c.frequency as 'weekly' | 'monthly',
+    frequency: c.frequency as Rhythm,
+      periodDays: (c.period_days as number | null) ?? null,
     size: c.size as number,
     status: c.status as string,
     inviteCode: c.invite_code as string,
@@ -251,7 +256,8 @@ export async function listDisputes() {
   const rows = await db()`
     select k.id, k.status, k.method, k.reference, k.sent_at, r.number, r.due_on::text as due_on,
            c.id as circle_id, c.name as circle, c.amount,
-           m.id as member_id, m.display_name as member, b.id as beneficiary_id, b.display_name as beneficiary
+           m.id as member_id, m.display_name as member, m.whatsapp as member_whatsapp,
+           b.id as beneficiary_id, b.display_name as beneficiary, b.whatsapp as beneficiary_whatsapp
     from contributions k
     join rounds r on r.id = k.round_id
     join circles c on c.id = r.circle_id
@@ -275,8 +281,10 @@ export async function listDisputes() {
     amount: k.amount as number,
     memberId: k.member_id as string,
     member: k.member as string,
+    memberWhatsapp: k.member_whatsapp as string | null,
     beneficiaryId: k.beneficiary_id as string,
     beneficiary: k.beneficiary as string,
+    beneficiaryWhatsapp: k.beneficiary_whatsapp as string | null,
   }));
 }
 
@@ -299,7 +307,7 @@ export async function getDraws() {
       from draw_prizes order by draw_on desc, value desc, created_at
     `,
     sql`
-      select w.id, w.draw_on::text as draw_on, w.delivered_at, u.id as user_id, u.display_name as name,
+      select w.id, w.draw_on::text as draw_on, w.delivered_at, u.id as user_id, u.display_name as name, u.whatsapp,
              t.number, p.label, p.value
       from draw_winners w
       join users u on u.id = w.user_id
@@ -331,6 +339,7 @@ export async function getDraws() {
         id: w.id as string,
         userId: w.user_id as string,
         name: w.name as string,
+        whatsapp: w.whatsapp as string | null,
         number: w.number as number,
         label: w.label as string,
         value: w.value as number,

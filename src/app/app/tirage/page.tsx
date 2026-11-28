@@ -60,7 +60,7 @@ export default function Tirage() {
           </h2>
           <div className="tickets m-0">
             {d.tickets.map((t) => (
-              <div key={t.number} className="ticket">
+              <div key={t.number} className={`ticket${now && now - Date.parse(t.createdAt) < 120_000 ? ' is-new' : ''}`}>
                 <span className="no num">N° {ticketNo(t.number)}</span>
                 <span>
                   <b>{SOURCE[t.source]}</b>
@@ -166,7 +166,7 @@ export default function Tirage() {
             <li>
               <Award strokeWidth={1.9} aria-hidden />
               <span>
-                1 ticket quand une personne que tu invites rejoint son premier cercle. Bonus régularité après 12 mois
+                1 ticket quand une personne que tu invites fait son premier versement validé. Bonus régularité après 12 mois
                 sans retard : bientôt.
               </span>
             </li>

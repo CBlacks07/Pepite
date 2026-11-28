@@ -9,7 +9,9 @@ export const POST = route(async (request) => {
   const body = await readJson(request);
   const name = v.text(body.name, 'Nom du cercle', { max: CIRCLE.nameMax });
   const amount = v.int(body.amount, 'Montant', CIRCLE.amountMin, CIRCLE.amountMax);
-  const frequency = v.oneOf(body.frequency, 'Rythme', ['weekly', 'monthly'] as const);
+  const frequency = v.oneOf(body.frequency, 'Rythme', ['daily', 'weekly', 'monthly', 'days'] as const);
+  const periodDays =
+    frequency === 'days' ? v.int(body.periodDays, 'Nombre de jours', CIRCLE.periodDaysMin, CIRCLE.periodDaysMax) : null;
   const size = v.int(body.size, 'Nombre de membres', CIRCLE.sizeMin, CIRCLE.sizeMax);
   const newLast = v.bool(body.newMembersLast, 'Nouveaux en dernier');
   const deposit = v.bool(body.depositRequired, 'Caution');
@@ -19,7 +21,7 @@ export const POST = route(async (request) => {
     const code = randomString(6, CODE_ALPHABET);
     try {
       const [row] = await db()`
-        select create_circle(${user.id}, ${name}, ${amount}, ${frequency}, ${size}, ${newLast}, ${deposit}, ${code}) as id
+        select create_circle(${user.id}, ${name}, ${amount}, ${frequency}, ${periodDays}::integer, ${size}, ${newLast}, ${deposit}, ${code}) as id
       `;
       return json({ id: row.id, inviteCode: code }, 201);
     } catch (err) {

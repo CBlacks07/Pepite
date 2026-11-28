@@ -9,6 +9,36 @@ export const GET = route(async (request) => {
   const sql = db();
   const me = user.id;
 
+  // Ce que la personne a à faire : payer (en retard ou tour en cours), valider des reçus,
+  // lancer le tirage de l'ordre, ou compléter un cercle en formation.
+  const todoQueries = Promise.all([
+    sql`
+      select c.id as circle_id, c.name as circle, c.amount, r.id as round_id, r.due_on::text as due_on,
+             b.display_name as beneficiary, (r.due_on < lome_today()) as late
+      from contributions k
+      join rounds r on r.id = k.round_id
+      join circles c on c.id = r.circle_id
+      join users b on b.id = r.beneficiary_id
+      where k.member_id = ${me} and r.beneficiary_id <> ${me} and k.status = 'due' and c.status = 'active'
+        and (r.due_on < lome_today() or r.id = (
+          select r2.id from rounds r2 where r2.circle_id = c.id and r2.due_on >= lome_today() order by r2.number limit 1
+        ))
+      order by r.due_on limit 5
+    `,
+    sql`
+      select c.id as circle_id, c.name as circle, count(*)::int as n
+      from contributions k join rounds r on r.id = k.round_id join circles c on c.id = r.circle_id
+      where r.beneficiary_id = ${me} and k.status = 'sent'
+      group by c.id, c.name
+    `,
+    sql`
+      select c.id as circle_id, c.name as circle, c.size, c.invite_code, c.amount, c.frequency, c.period_days,
+             (select count(*)::int from circle_members m where m.circle_id = c.id) as members
+      from circles c where c.created_by = ${me} and c.status = 'forming'
+      order by c.created_at desc
+    `,
+  ]);
+
   const [[saved], [nextTurn], [tickets], circles, feed, reminders] = await Promise.all([
     sql`
       select coalesce(sum(c.amount), 0)::int as total, extract(year from lome_today())::int as year
@@ -31,7 +61,7 @@ export const GET = route(async (request) => {
       from draw_tickets where user_id = ${me} and draw_on = next_draw_on()
     `,
     sql`
-      select c.id, c.name, c.amount, c.frequency, c.size, c.status, c.starts_on::text as starts_on,
+      select c.id, c.name, c.amount, c.frequency, c.period_days, c.size, c.status, c.starts_on::text as starts_on,
              (select count(*)::int from circle_members m2 where m2.circle_id = c.id) as members,
              cur.number as current_number, cur.due_on::text as current_due,
              (cur.beneficiary_id = ${me}) as i_receive,
@@ -70,7 +100,30 @@ export const GET = route(async (request) => {
     `,
   ]);
 
+  const [toPay, toValidate, organizing] = await todoQueries;
+  const todo = [
+    ...toPay.filter((t) => t.late).map((t) => ({ kind: 'pay' as const, late: true, circleId: t.circle_id, circle: t.circle, amount: t.amount, roundId: t.round_id, dueOn: t.due_on, beneficiary: t.beneficiary })),
+    ...toValidate.map((t) => ({ kind: 'validate' as const, circleId: t.circle_id, circle: t.circle, count: t.n })),
+    ...toPay.filter((t) => !t.late).map((t) => ({ kind: 'pay' as const, late: false, circleId: t.circle_id, circle: t.circle, amount: t.amount, roundId: t.round_id, dueOn: t.due_on, beneficiary: t.beneficiary })),
+    ...organizing.map((c) =>
+      c.members >= c.size
+        ? { kind: 'draw' as const, circleId: c.circle_id, circle: c.circle }
+        : {
+            kind: 'invite' as const,
+            circleId: c.circle_id,
+            circle: c.circle,
+            missing: c.size - c.members,
+            inviteCode: c.invite_code,
+            amount: c.amount,
+            frequency: c.frequency,
+            periodDays: c.period_days,
+            size: c.size,
+          },
+    ),
+  ];
+
   return json({
+    todo,
     user: { id: me, displayName: user.displayName },
     year: saved.year,
     saved: saved.total,
@@ -83,6 +136,7 @@ export const GET = route(async (request) => {
       name: c.name,
       amount: c.amount,
       frequency: c.frequency,
+      periodDays: c.period_days,
       size: c.size,
       members: c.members,
       status: c.status,

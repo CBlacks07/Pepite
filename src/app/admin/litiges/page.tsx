@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { ResolveButtons } from '@/components/admin/actions';
+import { WhatsappLink } from '@/components/WhatsappLink';
 import { dateShort, fcfa, relative } from '@/lib/format';
 import { METHOD } from '@/lib/labels';
 import { STALE_RECEIPT_DAYS } from '@/lib/rules';
@@ -40,11 +41,13 @@ function DisputeTable({ rows, empty }: { rows: Dispute[]; empty: string }) {
                 <Link className="link" href={`/admin/membres/${k.memberId}`}>
                   {k.member}
                 </Link>
+                <WhatsappLink number={k.memberWhatsapp} />
               </td>
               <td>
                 <Link className="link" href={`/admin/membres/${k.beneficiaryId}`}>
                   {k.beneficiary}
                 </Link>
+                <WhatsappLink number={k.beneficiaryWhatsapp} />
               </td>
               <td className="num">{fcfa(k.amount)}</td>
               <td className="num">{dateShort(k.dueOn)}</td>

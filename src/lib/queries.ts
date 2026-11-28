@@ -45,6 +45,7 @@ export function useCreateCircle() {
       name: string;
       amount: number;
       frequency: Frequency;
+      periodDays: number | null;
       size: number;
       newMembersLast: boolean;
       depositRequired: boolean;

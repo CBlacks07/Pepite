@@ -56,7 +56,7 @@ export default async function AdminCircles({ searchParams }: { searchParams: Pro
                 </td>
                 <td>{c.organizer}</td>
                 <td>
-                  {fcfa(c.amount)} {per(c.frequency)}
+                  {fcfa(c.amount)} {per(c.frequency, c.periodDays)}
                 </td>
                 <td className="r num">
                   {c.members}/{c.size}

@@ -3,37 +3,46 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
-import { CalendarDays, CirclePlus, HandCoins, Repeat, Shield, UserPlus } from '@/components/icons';
+import { CalendarDays, CirclePlus, Clock, HandCoins, Repeat, Shield, Timer, UserPlus } from '@/components/icons';
+import { NumberField } from '@/components/NumberField';
 import { useToast } from '@/components/Toast';
-import { FormError, Spinner, Stepper, SwitchRow } from '@/components/ui';
-import { fcfa, per } from '@/lib/format';
+import { FormError, Spinner, SwitchRow } from '@/components/ui';
+import { duration, fcfa, per } from '@/lib/format';
 import { useCreateCircle } from '@/lib/queries';
 import type { Frequency } from '@/lib/types';
 import { CIRCLE } from '@/lib/rules';
 
-// Pas du montant : 1 000 jusqu'à 10 000, puis 5 000 jusqu'à 100 000, puis 25 000.
-function step(v: number, dir: 1 | -1): number {
-  if (dir > 0) return v < 10_000 ? v + 1_000 : v < 100_000 ? v + 5_000 : v + 25_000;
-  return v <= 10_000 ? v - 1_000 : v <= 100_000 ? v - 5_000 : v - 25_000;
+// Pas du montant avec − et + : 100 jusqu'à 1 000, 500 jusqu'à 10 000, 5 000 jusqu'à 100 000, puis 25 000.
+function amountStep(v: number, dir: 1 | -1): number {
+  if (dir > 0) return v < 1_000 ? v + 100 : v < 10_000 ? v + 500 : v < 100_000 ? v + 5_000 : v + 25_000;
+  return v <= 1_000 ? v - 100 : v <= 10_000 ? v - 500 : v <= 100_000 ? v - 5_000 : v - 25_000;
 }
+
+const RHYTHMS: { id: Frequency; label: string; Icon: typeof Clock }[] = [
+  { id: 'daily', label: 'Chaque jour', Icon: Clock },
+  { id: 'weekly', label: 'Chaque semaine', Icon: Repeat },
+  { id: 'monthly', label: 'Chaque mois', Icon: CalendarDays },
+  { id: 'days', label: 'Tous les N jours', Icon: Timer },
+];
 
 export default function Creer() {
   const router = useRouter();
   const [name, setName] = useState('');
   const [amount, setAmount] = useState<number>(CIRCLE.amountDefault);
   const [frequency, setFrequency] = useState<Frequency>('monthly');
+  const [periodDays, setPeriodDays] = useState<number>(CIRCLE.periodDaysDefault);
   const [size, setSize] = useState<number>(CIRCLE.sizeDefault);
   const [newLast, setNewLast] = useState(true);
   const [deposit, setDeposit] = useState(false);
   const create = useCreateCircle();
   const toast = useToast();
 
-  const unit = frequency === 'monthly' ? 'mois' : 'semaines';
+  const days = frequency === 'days' ? periodDays : null;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     create.mutate(
-      { name: name.trim(), amount, frequency, size, newMembersLast: newLast, depositRequired: deposit },
+      { name: name.trim(), amount, frequency, periodDays: days, size, newMembersLast: newLast, depositRequired: deposit },
       {
         onSuccess: (r) => {
           toast('Cercle créé. Partage le code avec les membres.');
@@ -74,55 +83,65 @@ export default function Creer() {
 
           <div className="grid-2 even gap-16">
             <div className="field">
-              <span className="fl mt-0">
+              <label className="fl mt-0" htmlFor="f-amount">
                 Montant par personne
-              </span>
-              <Stepper
+              </label>
+              <NumberField
+                id="f-amount"
                 label="Montant par personne"
                 value={amount}
-                display={fcfa(amount)}
-                onMinus={() => setAmount((v) => Math.max(CIRCLE.amountMin, step(v, -1)))}
-                onPlus={() => setAmount((v) => Math.min(CIRCLE.amountMax, step(v, 1)))}
-                minDisabled={amount <= CIRCLE.amountMin}
-                maxDisabled={amount >= CIRCLE.amountMax}
+                min={CIRCLE.amountMin}
+                max={CIRCLE.amountMax}
+                step={amountStep}
+                suffix="F CFA"
+                onChange={setAmount}
               />
             </div>
             <div className="field">
-              <span className="fl mt-0">
+              <label className="fl mt-0" htmlFor="f-size">
                 Nombre de membres
-              </span>
-              <Stepper
+              </label>
+              <NumberField
+                id="f-size"
                 label="Nombre de membres"
                 value={size}
-                display={size}
-                onMinus={() => setSize((v) => Math.max(CIRCLE.sizeMin, v - 1))}
-                onPlus={() => setSize((v) => Math.min(CIRCLE.sizeMax, v + 1))}
-                minDisabled={size <= CIRCLE.sizeMin}
-                maxDisabled={size >= CIRCLE.sizeMax}
+                min={CIRCLE.sizeMin}
+                max={CIRCLE.sizeMax}
+                onChange={setSize}
               />
             </div>
           </div>
 
           <div className="field">
-            <span className="fl mt-0">
-              Rythme
-            </span>
-            <div className="seg two" role="group" aria-label="Rythme">
-              <button type="button" aria-pressed={frequency === 'monthly'} onClick={() => setFrequency('monthly')}>
-                <CalendarDays strokeWidth={1.9} aria-hidden />
-                Chaque mois
-              </button>
-              <button type="button" aria-pressed={frequency === 'weekly'} onClick={() => setFrequency('weekly')}>
-                <Repeat strokeWidth={1.9} aria-hidden />
-                Chaque semaine
-              </button>
+            <span className="fl mt-0">Rythme des versements</span>
+            <div className="seg four" role="group" aria-label="Rythme des versements">
+              {RHYTHMS.map(({ id, label, Icon }) => (
+                <button key={id} type="button" aria-pressed={frequency === id} onClick={() => setFrequency(id)}>
+                  <Icon strokeWidth={1.9} aria-hidden />
+                  {label}
+                </button>
+              ))}
             </div>
+            {frequency === 'days' && (
+              <div className="period-row">
+                <label className="fl" htmlFor="f-days">
+                  Un versement tous les
+                </label>
+                <NumberField
+                  id="f-days"
+                  label="Nombre de jours entre deux versements"
+                  value={periodDays}
+                  min={CIRCLE.periodDaysMin}
+                  max={CIRCLE.periodDaysMax}
+                  suffix="jours"
+                  onChange={setPeriodDays}
+                />
+              </div>
+            )}
           </div>
 
           <div className="field">
-            <span className="fl mt-0">
-              Règles
-            </span>
+            <span className="fl mt-0">Règles</span>
             <SwitchRow
               id="f-last"
               icon={<UserPlus strokeWidth={1.9} aria-hidden />}
@@ -146,11 +165,11 @@ export default function Creer() {
           <div className="summary mt-0">
             <div className="t">
               <HandCoins strokeWidth={1.9} aria-hidden />
-              {fcfa(amount)} {per(frequency)}, {size} membres
+              {fcfa(amount)} {per(frequency, days)}, {size} membres
             </div>
             <div>
-              Chacun verse {fcfa(amount)} {per(frequency)} pendant {size} {unit}, et reçoit{' '}
-              <b className="num">{fcfa(amount * size)}</b> une fois. Personne ne perd ce qu'il a versé.
+              Chacun verse {fcfa(amount)} {per(frequency, days)} pendant {size} tours ({duration(frequency, days, size)}), et
+              reçoit <b className="num">{fcfa(amount * size)}</b> une fois. Personne ne perd ce qu'il a versé.
             </div>
             {deposit && <div className="sub">Caution de {fcfa(amount)} par membre, rendue à la fin.</div>}
             {newLast && <div className="sub">Les nouveaux sans historique reçoivent en fin d'ordre.</div>}
@@ -160,6 +179,7 @@ export default function Creer() {
             {create.isPending ? <Spinner /> : <CirclePlus strokeWidth={1.9} aria-hidden />}
             <span>Créer le cercle</span>
           </button>
+          {!name.trim() && <p className="sub m-0">Donne un nom au cercle pour pouvoir le créer.</p>}
         </div>
       </div>
     </form>

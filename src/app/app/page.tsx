@@ -22,11 +22,12 @@ import {
   Users,
 } from '@/components/icons';
 import { InstallBanner } from '@/components/InstallBanner';
+import { TodoCard } from '@/components/TodoCard';
 import { Sheet } from '@/components/Sheet';
 import { useToast } from '@/components/Toast';
 import { ErrorNotice, PageSkeleton, Track } from '@/components/ui';
 import { countdown, dateLong, dayOfMonth, fcfa, initial, num, per, relative } from '@/lib/format';
-import { useNow } from '@/lib/hooks';
+import { useIsClient, useNow } from '@/lib/hooks';
 import { useHome, useMarkRemindersRead } from '@/lib/queries';
 import type { HomeData } from '@/lib/types';
 import { drawTime } from '@/lib/rules';
@@ -35,7 +36,7 @@ type CircleItem = HomeData['circles'][number];
 type FeedItem = HomeData['feed'][number];
 
 function circleMeta(c: CircleItem): string {
-  const base = `${fcfa(c.amount)} ${per(c.frequency)}`;
+  const base = `${fcfa(c.amount)} ${per(c.frequency, c.periodDays)}`;
   if (c.status === 'forming') return `${base} · ${c.members} sur ${c.size} membres`;
   if (c.status === 'completed') return `${base} · ${c.size} membres · terminé`;
   return `${base} · ${c.size} membres · tour ${c.currentNumber} sur ${c.size}`;
@@ -133,6 +134,8 @@ function feedLine(e: FeedItem): { icon: ReactNode; text: ReactNode; gold?: boole
 export default function Accueil() {
   const home = useHome();
   const now = useNow();
+  const isClient = useIsClient();
+  const origin = isClient ? window.location.origin : '';
   const toast = useToast();
   const markRead = useMarkRemindersRead();
   const [bell, setBell] = useState<HomeData['reminders'] | null>(null);
@@ -188,6 +191,7 @@ export default function Accueil() {
 
       <div className="grid-2">
       <div className="col">
+      <TodoCard items={d.todo} origin={origin} />
       <div className="hero">
         <HeroRings />
         <div className="k">

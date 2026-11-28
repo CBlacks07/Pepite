@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Règlement du jeu' };
 
 export default function Reglement() {
   return (
-    <LegalPage eyebrow="Tirage du dimanche" title="Règlement du jeu" updated="21 novembre 2026">
+    <LegalPage eyebrow="Tirage du dimanche" title="Règlement du jeu" updated="27 novembre 2026">
       <h2>1. Organisateur</h2>
       <p>
         Le jeu « Tirage du dimanche » est organisé par [raison sociale], [adresse], Lomé, Togo (ci-après
@@ -29,7 +29,7 @@ export default function Reglement() {
       <h2>4. Les tickets</h2>
       <ul>
         <li>1 ticket pour chaque versement fait au plus tard à la date limite et validé par le bénéficiaire du tour.</li>
-        <li>1 ticket quand une personne invitée rejoint son premier cercle (pour l'organisateur de ce cercle).</li>
+        <li>1 ticket pour l'organisateur d'un cercle quand une personne qu'il a invitée fait son tout premier versement validé sur Pépite.</li>
         <li>{DRAW.maxTicketsPerPerson} tickets au maximum par personne et par tirage.</li>
         <li>
           Les tickets ne s'achètent pas, ne se cèdent pas et n'ont aucune valeur en argent. Un ticket vaut pour le
@@ -60,8 +60,10 @@ export default function Reglement() {
 
       <h2>8. Gagnants et remise des lots</h2>
       <p>
-        Les gagnants sont informés dans l'application. L'Organisateur les contacte pour organiser la remise, dans un
-        délai de 30 jours. Un lot non réclamé dans les 60 jours suivant le tirage est perdu.
+        Les gagnants sont informés dans l'application. L'Organisateur les contacte, de préférence au numéro WhatsApp
+        indiqué dans leur profil, pour organiser la remise dans un délai de 30 jours. Avant la remise, l'Organisateur
+        peut demander une pièce d'identité. Une même personne ne peut recevoir qu'un lot par tirage, quel que soit le
+        nombre de ses comptes. Un lot non réclamé dans les 60 jours suivant le tirage est perdu.
       </p>
 
       <h2>9. Fraude</h2>

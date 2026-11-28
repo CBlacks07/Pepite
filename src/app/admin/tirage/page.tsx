@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { AddPrizeForm, DeletePrizeButton, DeliveredButton, DrawSponsorForm, RunDrawButton } from '@/components/admin/actions';
+import { WhatsappLink } from '@/components/WhatsappLink';
 import { dateLong, fcfa, num, ticketNo } from '@/lib/format';
 import { drawTime, drawWhen } from '@/lib/rules';
 import { getDraws, requireAdminPage } from '@/server/admin';
@@ -136,6 +137,7 @@ export default async function AdminDraws() {
                         <Link className="link" href={`/admin/membres/${w.userId}`}>
                           {w.name}
                         </Link>
+                        <WhatsappLink number={w.whatsapp} text={`Bonjour ${w.name}, c'est l'équipe Pépite : ton ticket N° ${ticketNo(w.number)} a gagné ${w.label} au tirage du dimanche.`} />
                       </td>
                       <td className="num">N° {ticketNo(w.number)}</td>
                       <td>

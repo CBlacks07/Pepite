@@ -13,7 +13,7 @@ export const GET = route(async (request) => {
 
   const [[base], history, [counts]] = await Promise.all([
     sql`
-      select u.created_at,
+      select u.created_at, u.whatsapp,
              (select min(joined_at) from circle_members where user_id = ${me}) as first_join,
              lome_today()::text as today
       from users u where u.id = ${me}
@@ -87,7 +87,7 @@ export const GET = route(async (request) => {
   }
 
   return json({
-    user: { id: me, displayName: user.displayName },
+    user: { id: me, displayName: user.displayName, whatsapp: (base.whatsapp as string | null) ?? null },
     memberSince: since.toISOString(),
     score,
     parts,

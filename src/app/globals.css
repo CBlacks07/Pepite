@@ -1,64 +1,64 @@
 /* Pépite : styles repris de la maquette validée, adaptés à un vrai écran. */
 :root {
-  /* Papier froid, encre indigo, or réservé à la cagnotte et aux tickets. */
-  --ground: #e7e9ef;
-  --screen: #f3f4f7;
+  /* Papier vert-de-gris, vert forêt pour la marque, or « pépite » pour l'argent et les tickets. */
+  --ground: #e6ede7;
+  --screen: #f4f7f3;
   --card: #ffffff;
-  --ink: #171a26;
-  --muted: #5b6074;
-  --line: #dde0e8;
-  --line-strong: #c4c8d4;
-  --brand: #22306b;
+  --ink: #13211e;
+  --muted: #56665f;
+  --line: #d6e0d9;
+  --line-strong: #bccbc1;
+  --brand: #0d5c4e;
   --brand-ink: #ffffff;
-  --brand-soft: #e4e8f5;
-  --gold: #c99a2e;
-  --gold-deep: #8a6312;
-  --gold-ink: #2a1d00;
-  --gold-soft: #f6eedb;
-  --ok: #2f7550;
-  --ok-soft: #e1f0e6;
-  --pending: #a85d10;
-  --pending-soft: #f8ead9;
-  --late: #ad3529;
-  --late-soft: #f8e1de;
+  --brand-soft: #d6e9e1;
+  --gold: #d9a21b;
+  --gold-deep: #7d5800;
+  --gold-ink: #2b1f00;
+  --gold-soft: #f6eac6;
+  --ok: #0d5c4e;
+  --ok-soft: #d6e9e1;
+  --pending: #a8560f;
+  --pending-soft: #f6e4d0;
+  --late: #ad3a2d;
+  --late-soft: #f6dcd8;
   --knob: #ffffff;
-  --frame: #10121b;
-  --shade: rgba(20, 24, 48, 0.16);
+  --frame: #17241f;
+  --shade: rgba(10, 40, 32, 0.16);
   /* --font-display et --font-body viennent de next/font (src/app/layout.tsx). */
-  --f-display: var(--font-display), Georgia, 'Times New Roman', serif;
+  --f-display: var(--font-display), 'Trebuchet MS', system-ui, sans-serif;
   --f-body: var(--font-body), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --ground: #0d0f16;
-    --screen: #12141c;
-    --card: #1a1d28;
-    --ink: #eceef4;
-    --muted: #9aa0b4;
-    --line: #2a2e3d;
-    --line-strong: #3a3f52;
-    --brand: #aebcf2;
-    --brand-ink: #12193a;
-    --brand-soft: #232a45;
-    --gold: #e0b450;
-    --gold-deep: #ecc670;
-    --gold-ink: #2a1d00;
-    --gold-soft: #33291a;
-    --ok: #7fc79c;
-    --ok-soft: #1c3026;
-    --pending: #e9a25e;
-    --pending-soft: #3a2a1b;
-    --late: #ec8a7c;
-    --late-soft: #3d2220;
-    --knob: #eceef4;
-    --frame: #05060a;
-    --shade: rgba(0, 0, 0, 0.5);
+    --ground: #0b1311;
+    --screen: #101b19;
+    --card: #172523;
+    --ink: #e6eeeb;
+    --muted: #94a49f;
+    --line: #2a3b38;
+    --line-strong: #3a4f4a;
+    --brand: #45b79a;
+    --brand-ink: #04211a;
+    --brand-soft: #1a3932;
+    --gold: #e7b83c;
+    --gold-deep: #f0c95e;
+    --gold-ink: #2b1f00;
+    --gold-soft: #3a3118;
+    --ok: #45b79a;
+    --ok-soft: #1a3932;
+    --pending: #e89c58;
+    --pending-soft: #3b2a1c;
+    --late: #e2735f;
+    --late-soft: #3d2320;
+    --knob: #e6eeeb;
+    --frame: #030706;
+    --shade: rgba(0, 0, 0, 0.55);
     color-scheme: dark;
   }
 }
@@ -122,7 +122,7 @@ svg.lucide {
 /* ---------- Cadre : ordinateur d'abord, téléphone sous 960 px ---------- */
 .brand {
   font-family: var(--f-display);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1;
   color: var(--ink);
@@ -382,7 +382,7 @@ svg.lucide {
 }
 .h-app {
   font-family: var(--f-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 28px;
   letter-spacing: -0.015em;
   line-height: 1.1;
@@ -512,7 +512,7 @@ svg.lucide {
 }
 .section-h {
   font-family: var(--f-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 20px;
   margin: 26px 0 10px;
 }
@@ -730,7 +730,7 @@ svg.lucide {
 }
 .hero .big {
   font-family: var(--f-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 48px;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -796,7 +796,7 @@ svg.lucide {
 }
 .tk .count {
   font-family: var(--f-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 32px;
   color: var(--gold-deep);
   min-width: 34px;
@@ -834,7 +834,7 @@ svg.lucide {
 }
 .cc .name {
   font-family: var(--f-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 19px;
 }
 .cc .meta {
@@ -962,7 +962,7 @@ svg.lucide {
 }
 .av-t {
   font-family: var(--f-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 15px;
   text-anchor: middle;
   fill: var(--ink);
@@ -998,7 +998,7 @@ svg.lucide {
 }
 .amount {
   font-family: var(--f-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 38px;
   letter-spacing: -0.02em;
   text-align: center;
@@ -1167,7 +1167,7 @@ svg.lucide {
 }
 .sheet-h {
   font-family: var(--f-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 26px;
   margin: 0 0 4px;
 }
@@ -1431,7 +1431,7 @@ textarea.input {
 }
 .order .pos {
   font-family: var(--f-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 18px;
   width: 24px;
   color: var(--muted);
@@ -1471,7 +1471,7 @@ textarea.input {
 }
 .count-big {
   font-family: var(--f-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 34px;
   letter-spacing: -0.02em;
   line-height: 1.05;
@@ -1501,7 +1501,7 @@ textarea.input {
 }
 .ticket .no {
   font-family: var(--f-display);
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums;
   color: var(--gold-deep);
   font-size: 17px;
@@ -1549,7 +1549,7 @@ textarea.input {
 }
 .g-num {
   font-family: var(--f-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 32px;
   text-anchor: middle;
   fill: var(--ink);
@@ -1562,7 +1562,7 @@ textarea.input {
 }
 .gv {
   font-family: var(--f-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 20px;
   margin: 2px 0;
 }
@@ -1591,7 +1591,7 @@ textarea.input {
 .stat b {
   display: block;
   font-family: var(--f-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 26px;
   line-height: 1.1;
 }
@@ -1754,7 +1754,7 @@ textarea.input {
 }
 .stepper output {
   font-family: var(--f-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 22px;
 }
 .sw-row {
@@ -1826,7 +1826,7 @@ textarea.input {
   align-items: center;
   gap: 8px;
   font-family: var(--f-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 19px;
 }
 .summary .t svg.lucide {
@@ -1902,7 +1902,7 @@ textarea.input {
 }
 .hero-site h1 {
   font-family: var(--f-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: clamp(42px, 5vw, 68px);
   line-height: 1.02;
   letter-spacing: -0.025em;
@@ -1951,7 +1951,7 @@ textarea.input {
 }
 .ledger-name {
   font-family: var(--f-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 24px;
   letter-spacing: -0.01em;
   line-height: 1.15;
@@ -1973,7 +1973,7 @@ textarea.input {
 }
 .ledger-amount {
   font-family: var(--f-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 40px;
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -2081,7 +2081,7 @@ textarea.input {
 }
 .section-title {
   font-family: var(--f-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 40px;
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -2115,7 +2115,7 @@ textarea.input {
   content: counter(step);
   display: block;
   font-family: var(--f-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 40px;
   line-height: 1;
   color: var(--gold);
@@ -2166,7 +2166,7 @@ textarea.input {
 }
 .does-title {
   font-family: var(--f-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 28px;
   letter-spacing: -0.015em;
   margin: 0 0 18px;
@@ -2244,7 +2244,7 @@ textarea.input {
 }
 .closing h2 {
   font-family: var(--f-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 40px;
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -2286,7 +2286,7 @@ textarea.input {
 }
 .legal h1 {
   font-family: var(--f-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 44px;
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -2294,7 +2294,7 @@ textarea.input {
 }
 .legal h2 {
   font-family: var(--f-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 23px;
   margin: 36px 0 8px;
 }
@@ -2319,7 +2319,7 @@ textarea.input {
 }
 .auth-wrap h1 {
   font-family: var(--f-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: clamp(38px, 4.4vw, 56px);
   line-height: 1.05;
   letter-spacing: -0.025em;
@@ -2488,7 +2488,7 @@ textarea.input {
 }
 .kpi .value {
   font-family: var(--f-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 32px;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -2702,4 +2702,235 @@ svg.lucide.icon-sm {
 }
 @media (max-width: 959px) {
   .form-grid.three { grid-template-columns: minmax(0, 1fr); }
+}
+
+
+/* ---------- Champ numérique saisissable (montant, membres, jours) ---------- */
+.stepper-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 6px;
+}
+.stepper-field input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 22px;
+  color: var(--ink);
+  padding: 6px 0;
+  border-radius: 6px;
+}
+/* Avec une unité, le nombre prend juste sa largeur pour rester centré avec elle. */
+.stepper-field.has-suffix input {
+  text-align: right;
+  field-sizing: content;
+  width: auto;
+  min-width: 2ch;
+  max-width: 100%;
+}
+.stepper-field input:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  background: var(--screen);
+}
+.stepper-field .suffix {
+  flex: none;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--muted);
+}
+.seg.four {
+  grid-template-columns: repeat(4, 1fr);
+}
+.period-row {
+  margin-top: 4px;
+  max-width: 320px;
+}
+@media (max-width: 560px) {
+  .seg.four {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ---------- Carte « À faire maintenant » ---------- */
+.todo {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--gold);
+}
+.todo-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 18px;
+  margin: 0;
+}
+.todo-h svg.lucide {
+  color: var(--gold-deep);
+}
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.todo-item:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+.todo-item > div {
+  flex: 1;
+  min-width: 200px;
+}
+.todo-item b {
+  display: block;
+}
+.todo-item.late b {
+  color: var(--late);
+}
+
+/* ---------- Bouton WhatsApp ---------- */
+.btn.wa {
+  background: transparent;
+  color: var(--brand);
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+
+/* ---------- Mouvement : seulement en réponse à une action, ou le bocal de l'accueil ---------- */
+.btn,
+.linkbtn,
+.seg button,
+.stepper button {
+  transition: transform 0.12s ease, background-color 0.15s, box-shadow 0.15s;
+}
+.btn:not(:disabled):active,
+.seg button:active,
+.stepper button:not(:disabled):active {
+  transform: scale(0.97);
+}
+/* Pièce qui tombe dans le bocal quand un versement est validé. */
+.coin-drop {
+  animation: coin-drop 0.9s cubic-bezier(0.45, 0, 0.6, 1) both;
+}
+@keyframes coin-drop {
+  0% {
+    transform: translateY(-60px);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--to, 60px));
+    opacity: 0;
+  }
+}
+.coin-face {
+  fill: var(--gold);
+  stroke: var(--gold-deep);
+  stroke-width: 1.2;
+}
+/* Coche « payé » qui apparaît. */
+.m-paid .badge-g {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+/* Cagnotte complète : le bocal s'illumine. */
+.jar-full .jar-line {
+  stroke: var(--gold);
+  stroke-width: 3;
+  animation: glow 1.6s ease-in-out 2;
+}
+@keyframes glow {
+  50% {
+    filter: drop-shadow(0 0 10px var(--gold));
+  }
+}
+.jar-done {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 13px;
+  fill: var(--gold-deep);
+  text-anchor: middle;
+}
+/* Nouveau ticket : il sort comme d'une machine. */
+.ticket.is-new {
+  animation: ticket-print 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes ticket-print {
+  from {
+    transform: translateY(-14px) scaleY(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+/* Bocal de démonstration de la page d'accueil. */
+.jar-demo {
+  display: grid;
+  gap: 6px;
+}
+.jar-demo .amount {
+  transition: color 0.3s;
+}
+.jar-demo.is-full .amount {
+  color: var(--gold-deep);
+}
+.jar-demo .caption {
+  text-align: center;
+  min-height: 2.8em;
+  margin: 0;
+}
+
+/* ---------- Accueil public : « Ce que chacun y gagne » ---------- */
+.gains {
+  margin-top: 8px;
+}
+.gain {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.gain > b {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 20px;
+}
+.gain .plain-list {
+  margin: 0;
+}
+@media (max-width: 959px) {
+  .grid-3.gains {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

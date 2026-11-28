@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Confidentialité' };
 
 export default function Confidentialite() {
   return (
-    <LegalPage eyebrow="Informations légales" title="Politique de confidentialité" updated="21 novembre 2026">
+    <LegalPage eyebrow="Informations légales" title="Politique de confidentialité" updated="27 novembre 2026">
       <h2>1. Responsable</h2>
       <p>[Raison sociale], [adresse], Lomé, Togo. Contact pour toute question sur vos données : [contact].</p>
 
@@ -23,8 +23,15 @@ export default function Confidentialite() {
           Une empreinte de votre adresse IP (pas l'adresse elle-même) lors d'une inscription ou d'un code de secours
           erroné, pour limiter les abus. Elle est effacée au bout de deux jours.
         </li>
+        <li>
+          Votre numéro WhatsApp, seulement si vous l'ajoutez dans votre profil. Il n'est visible que par l'équipe Pépite,
+          jamais par les autres membres, et sert à vous joindre si vous gagnez un lot ou en cas de litige.
+        </li>
       </ul>
-      <p>Pour l'instant, Pépite ne demande ni numéro de téléphone, ni adresse, ni pièce d'identité.</p>
+      <p>
+        Le numéro WhatsApp est facultatif. Pépite ne demande ni adresse, ni pièce d'identité, sauf, pour remettre un lot,
+        la vérification prévue au règlement du jeu.
+      </p>
 
       <h2>3. Pourquoi</h2>
       <p>

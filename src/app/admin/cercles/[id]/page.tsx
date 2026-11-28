@@ -27,7 +27,7 @@ export default async function AdminCircle({ params }: { params: Promise<{ id: st
         <div>
           <h1 className="h-app">{c.name}</h1>
           <div className="sub">
-            {fcfa(c.amount)} {per(c.frequency)} · {c.size} membres · {CIRCLE_STATUS[c.status] ?? c.status} · créé en{' '}
+            {fcfa(c.amount)} {per(c.frequency, c.periodDays)} · {c.size} membres · {CIRCLE_STATUS[c.status] ?? c.status} · créé en{' '}
             {monthOf(c.createdAt)} par {c.organizer}
           </div>
         </div>

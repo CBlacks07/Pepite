@@ -7,7 +7,7 @@ import { A } from '@/components/A';
 import { ChevronLeft, Dices, RotateCw, ShieldCheck, Users } from '@/components/icons';
 import { ErrorNotice, FormError, PageSkeleton, Spinner } from '@/components/ui';
 import { Wheel } from '@/components/Wheel';
-import { addDays, dateLong, dateShort, fcfa, initial, per, todayLome } from '@/lib/format';
+import { addDays, dateLong, dateShort, fcfa, firstDueOffset, initial, per, rhythm, todayLome } from '@/lib/format';
 import { useIsClient } from '@/lib/hooks';
 import { useCircle, useDrawOrder } from '@/lib/queries';
 
@@ -37,7 +37,7 @@ export default function Ordre() {
   // Ordre fixe des parts de la roue (avant et après le tirage), pour que la roue ne saute pas.
   const wheelMembers = useMemo(() => (d ? [...d.members].sort((a, b) => a.id.localeCompare(b.id)) : []), [d]);
   const drawn = !!d?.circle.drawSeed;
-  const startsOn = startsOnInput ?? (d ? addDays(todayLome(), d.circle.frequency === 'weekly' ? 7 : 30) : '');
+  const startsOn = startsOnInput ?? (d ? addDays(todayLome(), firstDueOffset(d.circle.frequency, d.circle.periodDays)) : '');
 
   // Dès que l'ordre existe : la roue tourne une fois par appareil, puis le résultat s'affiche.
   const showResult = revealed || (isClient && !!d && drawn && hasSeen(d.circle.id));
@@ -70,7 +70,7 @@ export default function Ordre() {
         <div>
           <h1 className="h-app">Tirage de l'ordre</h1>
           <div className="sub">
-            {fcfa(c.amount)} {per(c.frequency)} · {c.size} membres · {fcfa(pot)} par tour
+            {fcfa(c.amount)} {per(c.frequency, c.periodDays)} · {c.size} membres · {fcfa(pot)} par tour
           </div>
         </div>
       </div>
@@ -135,7 +135,7 @@ export default function Ordre() {
                     onChange={(e) => setStartsOn(e.target.value)}
                   />
                   <p className="sub m-t6">
-                    Les tours suivants tombent {c.frequency === 'weekly' ? 'chaque semaine' : 'chaque mois'} à partir
+                    Les tours suivants tombent {rhythm(c.frequency, c.periodDays)} à partir
                     de cette date.
                   </p>
                   <FormError error={draw.error} />

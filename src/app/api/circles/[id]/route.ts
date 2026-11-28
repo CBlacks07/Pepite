@@ -13,7 +13,7 @@ export const GET = route(async (request, params) => {
   // si la personne n'est pas membre du cercle.
   const [[circle], members, rounds, current, late, contribs, reminded] = await Promise.all([
     sql`
-      select c.id, c.name, c.amount, c.currency, c.frequency, c.size, c.status,
+      select c.id, c.name, c.amount, c.currency, c.frequency, c.period_days, c.size, c.status,
              c.new_members_last, c.deposit_required, c.invite_code, c.draw_seed, c.drawn_at,
              c.starts_on::text as starts_on, c.created_by, c.created_at
       from circles c
@@ -75,6 +75,7 @@ export const GET = route(async (request, params) => {
       amount: circle.amount,
       currency: circle.currency,
       frequency: circle.frequency,
+      periodDays: circle.period_days,
       size: circle.size,
       status: circle.status,
       newMembersLast: circle.new_members_last,

@@ -13,8 +13,38 @@ export function fcfa(n: number): string {
   return `${num(n)}${NB}F${NB}CFA`;
 }
 
-export function per(frequency: 'weekly' | 'monthly'): string {
-  return frequency === 'weekly' ? 'par semaine' : 'par mois';
+export type Rhythm = 'daily' | 'weekly' | 'monthly' | 'days';
+
+/** « par jour », « par semaine », « par mois », « tous les 3 jours ». */
+export function per(frequency: Rhythm, periodDays?: number | null): string {
+  if (frequency === 'daily') return 'par jour';
+  if (frequency === 'weekly') return 'par semaine';
+  if (frequency === 'days') return `tous les ${periodDays ?? '?'} jours`;
+  return 'par mois';
+}
+
+/** « chaque jour », « chaque semaine », « chaque mois », « tous les 3 jours ». */
+export function rhythm(frequency: Rhythm, periodDays?: number | null): string {
+  if (frequency === 'daily') return 'chaque jour';
+  if (frequency === 'weekly') return 'chaque semaine';
+  if (frequency === 'days') return `tous les ${periodDays ?? '?'} jours`;
+  return 'chaque mois';
+}
+
+/** Durée totale d'un cercle de n tours : « 8 semaines », « 24 jours », « 10 mois ». */
+export function duration(frequency: Rhythm, periodDays: number | null | undefined, n: number): string {
+  if (frequency === 'daily') return plural(n, 'jour', 'jours');
+  if (frequency === 'weekly') return plural(n, 'semaine', 'semaines');
+  if (frequency === 'days') return plural(n * (periodDays ?? 1), 'jour', 'jours');
+  return `${n} mois`;
+}
+
+/** Nombre de jours conseillé avant la première date limite. */
+export function firstDueOffset(frequency: Rhythm, periodDays?: number | null): number {
+  if (frequency === 'daily') return 1;
+  if (frequency === 'weekly') return 7;
+  if (frequency === 'days') return periodDays ?? 3;
+  return 30;
 }
 
 export function plural(n: number, one: string, many: string): string {
