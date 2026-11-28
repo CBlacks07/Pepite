@@ -4,12 +4,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
-import { ArrowRight, Copy, KeyRound, LogIn, UserPlus } from '@/components/icons';
+import { ArrowRight, Copy, KeyRound, LogIn, MessageCircle, UserPlus } from '@/components/icons';
 import { useToast } from '@/components/Toast';
 import { FormError, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { User } from '@/lib/types';
-import { TEXT } from '@/lib/rules';
+import { whatsappChatLink } from '@/lib/phone';
+import { SUPPORT_WHATSAPP, TEXT } from '@/lib/rules';
 
 type Mode = 'new' | 'code';
 
@@ -157,10 +158,34 @@ export function Connexion({ next, initialMode, invited }: { next: string; initia
             {busy ? <Spinner /> : <LogIn strokeWidth={1.9} aria-hidden />}
             <span>Me reconnecter</span>
           </button>
-          <p className="sub m-t14 inline-icon">
-            <KeyRound className="icon-sm" strokeWidth={1.9} aria-hidden />
-            Code perdu ? Demande à l'équipe Pépite de t'aider.
-          </p>
+          <details className="forgot">
+            <summary className="inline-icon">
+              <KeyRound className="icon-sm" strokeWidth={1.9} aria-hidden />
+              J'ai oublié mon code
+            </summary>
+            <ol className="plain-list">
+              <li>
+                Encore connecté sur un autre téléphone ou ordinateur ? Ouvre Pépite dessus, va dans <b>Profil</b> puis{' '}
+                <b>Code de secours</b> et crée un nouveau code.
+              </li>
+              <li>
+                Sinon, écris à l'équipe Pépite{SUPPORT_WHATSAPP ? ' sur WhatsApp' : " (l'organisateur de ton cercle peut transmettre)"}{' '}
+                en donnant ton prénom et le nom de ton cercle. On vérifie que c'est bien toi, puis on t'envoie un nouveau
+                code en privé.
+              </li>
+            </ol>
+            {SUPPORT_WHATSAPP && (
+              <a
+                className="btn wa small"
+                href={whatsappChatLink(SUPPORT_WHATSAPP, "Bonjour, j'ai oublié mon code de secours Pépite. Mon prénom : … Mon cercle : …")}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle strokeWidth={1.9} aria-hidden />
+                Écrire à l'équipe Pépite
+              </a>
+            )}
+          </details>
         </form>
       )}
     </div>

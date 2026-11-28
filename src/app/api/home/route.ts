@@ -39,7 +39,7 @@ export const GET = route(async (request) => {
     `,
   ]);
 
-  const [[saved], [nextTurn], [tickets], circles, feed, reminders] = await Promise.all([
+  const [[saved], [nextTurn], [tickets], circles, feed, reminders, [account]] = await Promise.all([
     sql`
       select coalesce(sum(c.amount), 0)::int as total, extract(year from lome_today())::int as year
       from contributions k
@@ -98,6 +98,7 @@ export const GET = route(async (request) => {
       where r.to_user = ${me} and r.read_at is null
       order by r.created_at desc limit 10
     `,
+    sql`select recovery_reset_at from users where id = ${me}`,
   ]);
 
   const [toPay, toValidate, organizing] = await todoQueries;
@@ -124,6 +125,7 @@ export const GET = route(async (request) => {
 
   return json({
     todo,
+    recoveryResetAt: account.recovery_reset_at,
     user: { id: me, displayName: user.displayName },
     year: saved.year,
     saved: saved.total,

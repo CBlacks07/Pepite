@@ -2627,6 +2627,30 @@ textarea.input {
 .mt-16 { margin-top: 16px; }
 .mb-10 { margin-bottom: 10px; }
 .mb-18 { margin-bottom: 18px; }
+
+/* Connexion : aide « J'ai oublié mon code » */
+.forgot {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.forgot summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--brand);
+  font-weight: 600;
+}
+.forgot ol.plain-list {
+  margin: 10px 0 12px;
+  padding-left: 18px;
+  list-style: decimal;
+  font-size: 14px;
+}
+.forgot ol.plain-list li,
+.forgot ol.plain-list li:last-child {
+  padding: 4px 0;
+  border: 0;
+}
 .mb-22 { margin-bottom: 22px; }
 .ml-8 { margin-left: 8px; }
 .m-t4 { margin: 4px 0 0; }

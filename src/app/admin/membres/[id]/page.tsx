@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { BlockUserButton, FreeTicketButton } from '@/components/admin/actions';
+import { BlockUserButton, FreeTicketButton, ResetRecoveryButton } from '@/components/admin/actions';
 import { ChevronLeft } from '@/components/icons';
 import { WhatsappLink } from '@/components/WhatsappLink';
 import { fcfa, monthOf, per, relative, ticketNo } from '@/lib/format';
@@ -38,6 +38,7 @@ export default async function AdminMember({ params }: { params: Promise<{ id: st
         {u.id !== admin.id && (
           <div className="actions">
             <FreeTicketButton userId={u.id} name={u.name} />
+            <ResetRecoveryButton userId={u.id} name={u.name} whatsapp={u.whatsapp} />
             <BlockUserButton userId={u.id} blocked={!!u.blockedAt} name={u.name} />
           </div>
         )}

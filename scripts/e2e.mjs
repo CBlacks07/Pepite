@@ -211,6 +211,22 @@ try {
   ok((await call(`/admin/membres/${komlan.id}`, { cookie: afi.cookie })).text.includes('90 12 34 56'), "visible par l'admin");
   ok((await call('/api/me', { method: 'PATCH', cookie: komlan.cookie, body: { whatsapp: '' } })).status === 200 && (await sql`select whatsapp from users where id = ${komlan.id}`)[0].whatsapp === null, 'numéro retiré');
 
+  console.log("\nCode de secours oublié : nouveau code donné par l'admin");
+  const resetPath = `/api/admin/users/${komlan.id}/recovery`;
+  ok((await call(`/api/admin/users/${abla.id}/recovery`, { cookie: komlan.cookie, body: { note: "Vérifié par WhatsApp" } })).status === 403, "un membre ne peut pas changer le code d'un autre");
+  ok((await call(resetPath, { cookie: afi.cookie, body: {} })).status === 400, "vérification d'identité obligatoire (note)");
+  ok((await call(`/api/admin/users/${afi.id}/recovery`, { cookie: afi.cookie, body: { note: 'Vérifié par WhatsApp' } })).status === 400, "l'admin ne change pas son propre code ici (profil)");
+  const reset = await call(resetPath, { cookie: afi.cookie, body: { note: 'Message reçu depuis son numéro WhatsApp' } });
+  ok(reset.status === 200 && /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(reset.data?.recoveryCode ?? ''), 'nouveau code créé et montré une fois');
+  ok((await call('/api/auth/recover', { body: { code: komlan.code } })).status === 404, "l'ancien code de Komlan ne marche plus");
+  const back = await call('/api/auth/recover', { body: { code: reset.data.recoveryCode } });
+  ok(back.status === 200 && back.data.user.id === komlan.id, 'Komlan se reconnecte avec le nouveau code');
+  ok(!!(await call('/api/home', { cookie: komlan.cookie })).data.recoveryResetAt, "Komlan voit l'alerte « code remplacé »");
+  ok((await sql`select count(*)::int as n from admin_actions where action = 'reset_recovery' and target_id = ${komlan.id}`)[0].n === 1, 'opération notée dans le journal admin');
+  ok((await call(`/admin/membres/${komlan.id}`, { cookie: afi.cookie })).text.includes('Nouveau code de secours donné'), "visible dans l'historique de la fiche membre");
+  ok((await call('/api/me', { method: 'PATCH', cookie: komlan.cookie, body: { ackRecoveryReset: true } })).status === 200 && (await call('/api/home', { cookie: komlan.cookie })).data.recoveryResetAt === null, "« C'est bien moi » : alerte retirée");
+  komlan.code = reset.data.recoveryCode;
+
   console.log('\nDéconnexion');
   const out = await call('/api/auth/logout', { cookie: payer.cookie, body: {} });
   ok(out.status === 200 && out.setCookie.some((x) => /Max-Age=0/.test(x)), 'cookie effacé');

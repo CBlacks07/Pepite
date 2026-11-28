@@ -22,6 +22,7 @@ import {
   Users,
 } from '@/components/icons';
 import { InstallBanner } from '@/components/InstallBanner';
+import { RecoveryResetNotice } from '@/components/RecoveryResetNotice';
 import { TodoCard } from '@/components/TodoCard';
 import { Sheet } from '@/components/Sheet';
 import { useToast } from '@/components/Toast';
@@ -188,6 +189,7 @@ export default function Accueil() {
       </div>
 
       <InstallBanner />
+      {d.recoveryResetAt && <RecoveryResetNotice at={d.recoveryResetAt} />}
 
       <div className="grid-2">
       <div className="col">

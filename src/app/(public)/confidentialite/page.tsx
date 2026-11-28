@@ -14,7 +14,7 @@ export default function Confidentialite() {
       <ul>
         <li>Votre prénom.</li>
         <li>
-          L'empreinte de votre code de secours (le code lui-même n'est jamais conservé) et un cookie de session pour
+          L'empreinte de votre code de secours (le code lui-même n'est jamais conservé ; en cas d'oubli, l'équipe Pépite peut en créer un nouveau après avoir vérifié votre identité, et cette opération est notée dans un journal) et un cookie de session pour
           rester connecté.
         </li>
         <li>Vos cercles, vos versements déclarés (moyen de paiement, référence, dates) et leurs validations.</li>

@@ -23,6 +23,8 @@ export type TodoItem =
 
 export type HomeData = {
   todo: TodoItem[];
+  /** Code de secours remplacé par l'équipe Pépite, pas encore confirmé par le membre. */
+  recoveryResetAt: string | null;
   user: { id: string; displayName: string };
   year: number;
   saved: number;

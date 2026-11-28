@@ -10,6 +10,7 @@ export const GET = route(async (request) => {
 });
 
 // Modifier son prénom et/ou son numéro WhatsApp (facultatif ; chaîne vide = le retirer).
+// ackRecoveryReset : le membre confirme que c'est bien lui qui a demandé un nouveau code de secours.
 export const PATCH = route(async (request) => {
   const user = await requireUser(request);
   const body = await readJson(request);
@@ -27,6 +28,9 @@ export const PATCH = route(async (request) => {
       throw new HttpError(400, 'invalid_whatsapp', 'Numéro invalide. Exemple : 90 12 34 56, ou +229 97 12 34 56 hors du Togo.');
     }
     await sql`update users set whatsapp = ${whatsapp} where id = ${user.id}`;
+  }
+  if (body.ackRecoveryReset === true) {
+    await sql`update users set recovery_reset_at = null where id = ${user.id}`;
   }
   return json({ user: { ...user, displayName } });
 });

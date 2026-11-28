@@ -7,9 +7,10 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { api } from '@/lib/api';
 import { fcfa } from '@/lib/format';
+import { whatsappChatLink } from '@/lib/phone';
 import { DRAW, TEXT, maxTicketsText } from '@/lib/rules';
 
-import { CircleCheck, Gift, Plus, RotateCw, ShieldAlert, Ticket, UserCheck, UserX, X } from '../icons';
+import { CircleCheck, Copy, Gift, KeyRound, MessageCircle, Plus, RotateCw, ShieldAlert, Ticket, UserCheck, UserX, X } from '../icons';
 import { Sheet } from '../Sheet';
 import { useToast } from '../Toast';
 import { FormError, Spinner } from '../ui';
@@ -161,6 +162,77 @@ export function FreeTicketButton({ userId, name }: { userId: string; name: strin
         onConfirm={async (note) => !!(await run(`/api/admin/users/${userId}/ticket`, { note }, 'Ticket ajouté.'))}
       />
       <FormError error={error} />
+    </div>
+  );
+}
+
+/**
+ * Code de secours oublié : un nouveau code, montré une seule fois, à envoyer en privé.
+ * La note (comment l'identité a été vérifiée) reste dans le journal.
+ */
+export function ResetRecoveryButton({ userId, name, whatsapp }: { userId: string; name: string; whatsapp: string | null }) {
+  const { run, error } = useAction();
+  const toast = useToast();
+  const [code, setCode] = useState<string | null>(null);
+  const message = (c: string) =>
+    `Bonjour ${name}, c'est l'équipe Pépite. Ton nouveau code de secours : ${c}. Sur ${window.location.origin}/connexion, choisis « J'ai déjà un compte » et entre ce code. Garde-le pour toi : il donne accès à ton compte.`;
+  return (
+    <div>
+      <ConfirmWithNote
+        title={`Nouveau code de secours pour ${name}`}
+        text="Avant tout, vérifie que c'est bien la personne : message depuis le numéro WhatsApp de son profil, ou confirmation par l'organisateur de son cercle. L'ancien code cessera de marcher, et la personne verra une alerte à sa prochaine visite."
+        noteLabel="Comment tu as vérifié son identité (gardé dans le journal)"
+        confirmLabel="Créer le nouveau code"
+        trigger={(open) => (
+          <button type="button" className="btn ghost" onClick={open}>
+            <KeyRound strokeWidth={1.9} aria-hidden />
+            Code de secours
+          </button>
+        )}
+        onConfirm={async (note) => {
+          const r = await run(`/api/admin/users/${userId}/recovery`, { note }, 'Nouveau code créé.');
+          if (r && typeof r.recoveryCode === 'string') setCode(r.recoveryCode);
+          return !!r;
+        }}
+      />
+      <FormError error={error} />
+      <Sheet open={!!code} onClose={() => setCode(null)} label="Nouveau code de secours">
+        {code && (
+          <div>
+            <h2 className="sheet-h">Nouveau code de {name}</h2>
+            <div className="recovery-code">{code}</div>
+            <p className="sub m-0">
+              Il ne sera plus affiché. Envoie-le à {name} en privé, jamais dans un groupe.
+            </p>
+            <div className="btn-row">
+              {whatsapp && (
+                <a className="btn wa" href={whatsappChatLink(whatsapp, message(code))} target="_blank" rel="noreferrer">
+                  <MessageCircle strokeWidth={1.9} aria-hidden />
+                  Envoyer sur WhatsApp
+                </a>
+              )}
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(message(code));
+                    toast('Message copié.', Copy);
+                  } catch {
+                    toast('Copie impossible : recopie le code à la main.');
+                  }
+                }}
+              >
+                <Copy strokeWidth={1.9} aria-hidden />
+                Copier le message
+              </button>
+              <button type="button" className="btn ghost" onClick={() => setCode(null)}>
+                Fermer
+              </button>
+            </div>
+          </div>
+        )}
+      </Sheet>
     </div>
   );
 }

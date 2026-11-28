@@ -5,6 +5,14 @@
 // (4 tickets par tirage, tirage le dimanche à 20 h). Si tu en changes une ici,
 // écris la migration qui la change aussi en base.
 
+import { normalizeWhatsapp } from './phone';
+
+/**
+ * Numéro WhatsApp de l'équipe Pépite (variable NEXT_PUBLIC_SUPPORT_WHATSAPP), proposé à qui a
+ * oublié son code de secours. Sans numéro, la page de connexion renvoie vers l'organisateur du cercle.
+ */
+export const SUPPORT_WHATSAPP = normalizeWhatsapp(process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP ?? '');
+
 /** Fuseau de Lomé : UTC toute l'année, sans heure d'été. */
 export const TIMEZONE = 'Africa/Lome';
 

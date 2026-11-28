@@ -30,4 +30,5 @@ export const ADMIN_ACTION: Record<string, string> = {
   run_draw: 'Tirage du dimanche effectué',
   draw_witnesses: 'Témoins du tirage',
   deliver_prize: 'Lot remis',
+  reset_recovery: 'Nouveau code de secours donné',
 };

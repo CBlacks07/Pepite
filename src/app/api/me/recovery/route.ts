@@ -6,6 +6,6 @@ import { json, route } from '@/server/http';
 export const POST = route(async (request) => {
   const user = await requireMember(request);
   const code = newRecoveryCode();
-  await db()`update users set recovery_hash = ${await recoveryHash(code)} where id = ${user.id}`;
+  await db()`update users set recovery_hash = ${await recoveryHash(code)}, recovery_reset_at = null where id = ${user.id}`;
   return json({ recoveryCode: code });
 });
