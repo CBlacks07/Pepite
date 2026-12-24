@@ -1,4 +1,5 @@
-import { dateLong, fcfa, per } from '@/lib/format';
+import { dateLong, fcfa } from '@/lib/format';
+import { inviteMessage } from '@/lib/invite';
 import { whatsappShareLink } from '@/lib/phone';
 import type { TodoItem } from '@/lib/types';
 
@@ -6,10 +7,7 @@ import { A } from './A';
 import { CircleCheck, Dices, ListChecks, Receipt, Share } from './icons';
 
 function inviteText(t: Extract<TodoItem, { kind: 'invite' }>, origin: string) {
-  return (
-    `Rejoins mon cercle « ${t.circle} » sur Pépite : ${fcfa(t.amount)} ${per(t.frequency, t.periodDays)}, ${t.size} membres. ` +
-    `Code d'invitation : ${t.inviteCode}${origin ? `\n${origin}/rejoindre/${t.inviteCode}` : ''}`
-  );
+  return inviteMessage({ ...t, name: t.circle }, origin);
 }
 
 /** En haut de l'accueil : ce que la personne doit faire maintenant, avec le bouton direct. */

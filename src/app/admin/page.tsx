@@ -32,8 +32,16 @@ export default async function AdminStats() {
         Membres et cercles
       </h2>
       <div className="grid-4">
-        <Kpi label="Membres inscrits" value={num(s.users)} hint={`${num(s.usersWeek)} sur les 7 derniers jours`} />
-        <Kpi label="Comptes suspendus" value={num(s.blocked)} />
+        <Kpi
+          label="Membres inscrits"
+          value={num(s.users)}
+          hint={`${num(s.usersWeek)} sur les 7 derniers jours${s.blocked ? `, ${num(s.blocked)} suspendus` : ''}`}
+        />
+        <Kpi
+          label="Notifications activées"
+          value={num(s.withPush)}
+          hint={s.users ? `${Math.round((100 * s.withPush) / s.users)} % des membres reçoivent les rappels` : undefined}
+        />
         <Kpi label="Cercles actifs" value={num(s.active)} hint={`${num(s.forming)} en formation, ${num(s.completed)} terminés`} />
         <Kpi label="Cagnottes en cours" value={fcfa(s.activePots)} hint="Somme d'un tour de chaque cercle actif" />
       </div>

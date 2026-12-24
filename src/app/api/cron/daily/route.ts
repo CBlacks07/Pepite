@@ -23,7 +23,7 @@ export const GET = route(async (request) => {
   // Versements à faire demain, aujourd'hui, ou en retard (1, 3, 7, 14 jours).
   const dues = await sql`
     select k.member_id, r.id as round_id, r.due_on::text as due_on, (lome_today() - r.due_on) as late,
-           c.id as circle_id, c.name, c.amount, b.display_name as beneficiary
+           c.id as circle_id, c.name, c.amount, c.frequency, b.display_name as beneficiary
     from contributions k
     join rounds r on r.id = k.round_id
     join circles c on c.id = r.circle_id
@@ -35,6 +35,8 @@ export const GET = route(async (request) => {
   for (const d of dues) {
     const url = `/app/cercle/${d.circle_id}?payer=${d.round_id}`;
     const what = `${fcfa(d.amount)} pour ${d.beneficiary} (${d.name})`;
+    // Cercle quotidien : chaque jour est un jour de versement, la veille ferait doublon.
+    if (d.late === -1 && d.frequency === 'daily') continue;
     if (d.late === -1) {
       todo.push({ user: d.member_id, kind: 'due-tomorrow', ref: d.round_id, message: { title: 'Versement demain', body: `${what}, à verser le ${dateLong(d.due_on)}.`, url, tag: `due-${d.round_id}` } });
     } else if (d.late === 0) {
@@ -99,5 +101,6 @@ export const GET = route(async (request) => {
     sent += await sendPush([t.user], t.message, { urgency: t.urgency, ttlHours: 12 });
   }
   await sql`select purge_push_log()`;
+  await sql`select purge_rate_limits()`;
   return json({ ok: true, planned: todo.length, skipped, devices: sent });
 });

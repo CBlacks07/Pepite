@@ -36,6 +36,7 @@ import { useToast } from '@/components/Toast';
 import { ErrorNotice, FormError, PageSkeleton, Spinner, StatusPill } from '@/components/ui';
 import { dateLong, dateShort, fcfa, initial, per } from '@/lib/format';
 import { useIsClient } from '@/lib/hooks';
+import { inviteMessage } from '@/lib/invite';
 import { whatsappShareLink } from '@/lib/phone';
 import { useCircle, useDeclare, useRemind, useValidate } from '@/lib/queries';
 import type { CircleData, Method } from '@/lib/types';
@@ -136,10 +137,7 @@ function Forming({ d }: { d: CircleData }) {
   const c = d.circle;
   const full = d.members.length >= c.size;
   const organizer = d.members.find((m) => m.role === 'organizer');
-  const text =
-    `Rejoins mon cercle « ${c.name} » sur Pépite : ${fcfa(c.amount)} ${per(c.frequency, c.periodDays)}, ${c.size} membres. ` +
-    `Code d'invitation : ${c.inviteCode}` +
-    (origin ? `\n${origin}/rejoindre/${c.inviteCode}` : '');
+  const text = inviteMessage(c, origin);
 
   const copy = async () => {
     try {

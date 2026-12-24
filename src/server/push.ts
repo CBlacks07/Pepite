@@ -42,8 +42,9 @@ export async function sendPush(userIds: string[], message: PushMessage, options:
   if (!ready() || ids.length === 0) return 0;
   const sql = db();
   const subs = await sql`
-    select endpoint, p256dh, auth, created_at > now() - interval '10 minutes' as fresh
-    from push_subscriptions where user_id = any(${ids}::uuid[])
+    select s.endpoint, s.p256dh, s.auth, s.created_at > now() - interval '10 minutes' as fresh
+    from push_subscriptions s join users u on u.id = s.user_id
+    where s.user_id = any(${ids}::uuid[]) and u.blocked_at is null
   `;
   const payload = JSON.stringify(message);
   const send = (s: Record<string, string>) =>

@@ -30,7 +30,7 @@ const FAQ = [
   },
   {
     q: 'Que se passe-t-il si quelqu’un ne paie pas ?',
-    a: 'Les membres peuvent lui envoyer un rappel privé. Le retard est visible dans le cercle et fait baisser son score de fiabilité. En cas de désaccord, l’équipe Pépite aide à trancher à partir des preuves.',
+    a: 'Pépite le prévient la veille, le jour même, puis après 1, 3, 7 et 14 jours de retard, par une notification sur son téléphone. Les membres peuvent aussi lui envoyer un rappel privé. Le retard est visible dans le cercle et fait baisser son score de fiabilité. En cas de désaccord, l’équipe Pépite aide à trancher à partir des preuves.',
   },
   {
     q: 'Comment est choisi l’ordre des tours ?',
@@ -39,6 +39,10 @@ const FAQ = [
   {
     q: 'Pourquoi je n’ai pas besoin de mon numéro de téléphone ?',
     a: 'Pour le lancement, l’inscription se fait avec ton prénom. Garde bien ton code de secours (dans ton profil) : il permet de retrouver ton compte sur un autre téléphone.',
+  },
+  {
+    q: 'Comment je reçois les rappels ?',
+    a: 'Par une notification sur ton téléphone, même quand Pépite est fermée. Active-les depuis l’accueil ou ton profil. Sur iPhone, installe d’abord Pépite sur ton écran d’accueil (Partager, puis « Sur l’écran d’accueil »).',
   },
   {
     q: 'Combien ça coûte ?',
@@ -181,7 +185,7 @@ export default function Home() {
             <ul className="does-list">
               {[
                 "Tire l'ordre des tours au sort, de façon vérifiable.",
-                'Envoie des rappels privés avant chaque date limite.',
+                'Prévient chacun sur son téléphone la veille et le jour de chaque versement.',
                 'Garde la trace de chaque versement et de sa référence Mixx ou Flooz.',
                 'Calcule un score de fiabilité qui récompense la ponctualité.',
               ].map((t) => (
