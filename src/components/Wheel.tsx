@@ -61,8 +61,8 @@ export function Wheel({
     g.strokeStyle = v('--line');
     g.lineWidth = 3;
     g.stroke();
-    g.textAlign = 'right';
     g.textBaseline = 'middle';
+    const turned = (rot.current * Math.PI) / 180;
     for (let i = 0; i < names.length; i++) {
       const a = -Math.PI / 2 + i * seg + seg / 2;
       g.save();
@@ -72,7 +72,15 @@ export function Wheel({
       g.fillStyle = me ? v('--gold-deep') : v('--ink');
       g.font = `${me ? 700 : 600} ${Math.round(size * (n > 12 ? 0.04 : 0.05))}px ${v('--f-body')}`;
       const label = names[i].length > 10 ? names[i].slice(0, 9) + '.' : names[i];
-      g.fillText(label, R - 16, 0);
+      // Moitié gauche de l'écran : on retourne l'étiquette pour qu'elle ne soit pas à l'envers.
+      if (Math.cos(a + turned) < -0.01) {
+        g.rotate(Math.PI);
+        g.textAlign = 'left';
+        g.fillText(label, -(R - 16), 0);
+      } else {
+        g.textAlign = 'right';
+        g.fillText(label, R - 16, 0);
+      }
       g.restore();
     }
   }, [names, meIndex]);
@@ -99,9 +107,15 @@ export function Wheel({
     const cur = ((rot.current % 360) + 360) % 360;
     rot.current += 360 * 5 + ((goal - cur + 360) % 360);
     if (canvas.current) canvas.current.style.transform = `rotate(${rot.current}deg)`;
-    const t = setTimeout(() => done.current?.(), reduce ? 80 : 4350);
+    const t = setTimeout(
+      () => {
+        draw();
+        done.current?.();
+      },
+      reduce ? 80 : 4350,
+    );
     return () => clearTimeout(t);
-  }, [target, names.length]);
+  }, [target, names.length, draw]);
 
   return (
     <div className="wheelbox">

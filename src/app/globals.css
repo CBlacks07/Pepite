@@ -1515,6 +1515,9 @@ textarea.input {
 .ticket.empty {
   background: var(--card);
 }
+.ticket.empty.slot {
+  opacity: 0.6;
+}
 .ticket.empty .no {
   color: var(--muted);
   border-right-color: var(--line);
@@ -2331,6 +2334,19 @@ textarea.input {
   max-width: 14ch;
   text-wrap: balance;
 }
+.auth-points {
+  list-style: none;
+  margin: 32px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  max-width: 46ch;
+}
+.auth-points li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 .auth-wrap .card {
   padding: 24px;
 }
@@ -2416,6 +2432,9 @@ textarea.input {
   }
   .closing {
     padding: 52px 0;
+  }
+  .auth-points {
+    display: none;
   }
   .auth-wrap {
     grid-template-columns: minmax(0, 1fr);

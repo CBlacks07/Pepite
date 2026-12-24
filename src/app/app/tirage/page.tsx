@@ -69,15 +69,17 @@ export default function Tirage() {
               </div>
             ))}
             {Array.from({ length: free }, (_, i) => (
-              <div key={`free-${i}`} className="ticket empty">
+              <div key={`free-${i}`} className={`ticket empty${i > 0 ? ' slot' : ''}`}>
                 <span className="no num">N° ——</span>
                 <span>
                   <b>Ticket libre</b>
-                  <span className="sub">
-                    {d.nextDue
-                      ? `Paie ta part de ${d.nextDue.circle} à l'heure pour l'obtenir.`
-                      : "Paie ta part à l'heure dans un cercle pour l'obtenir."}
-                  </span>
+                  {i === 0 && (
+                    <span className="sub">
+                      {d.nextDue
+                        ? `Paie ta part de ${d.nextDue.circle} à l'heure pour l'obtenir.`
+                        : "Paie ta part à l'heure dans un cercle pour l'obtenir."}
+                    </span>
+                  )}
                 </span>
               </div>
             ))}
