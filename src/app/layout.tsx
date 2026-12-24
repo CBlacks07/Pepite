@@ -27,7 +27,14 @@ const display = localFont({
   display: 'swap',
 });
 
+// Adresse publique, pour les liens absolus des aperçus (WhatsApp, Facebook…).
+const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : 'http://localhost:3000';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  openGraph: { siteName: 'Pépite', locale: 'fr_FR', type: 'website' },
   title: { default: 'Pépite, la tontine entre proches', template: '%s · Pépite' },
   description:
     'La tontine entre proches, avec un tirage bonus le dimanche. Chacun reçoit la cagnotte à son tour, en francs CFA.',

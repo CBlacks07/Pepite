@@ -21,7 +21,7 @@ export default async function Page({
   const user = await currentUser();
   if (user?.displayName) redirect(target);
 
-  const invited = target.startsWith('/app/rejoindre');
+  const invited = target.startsWith('/app/rejoindre') || target.startsWith('/rejoindre/');
   return (
     <div className="wrap">
       <div className="auth-wrap">

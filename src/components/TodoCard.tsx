@@ -8,7 +8,7 @@ import { CircleCheck, Dices, ListChecks, Receipt, Share } from './icons';
 function inviteText(t: Extract<TodoItem, { kind: 'invite' }>, origin: string) {
   return (
     `Rejoins mon cercle « ${t.circle} » sur Pépite : ${fcfa(t.amount)} ${per(t.frequency, t.periodDays)}, ${t.size} membres. ` +
-    `Code d'invitation : ${t.inviteCode}${origin ? `\n${origin}/rejoindre?code=${t.inviteCode}` : ''}`
+    `Code d'invitation : ${t.inviteCode}${origin ? `\n${origin}/rejoindre/${t.inviteCode}` : ''}`
   );
 }
 

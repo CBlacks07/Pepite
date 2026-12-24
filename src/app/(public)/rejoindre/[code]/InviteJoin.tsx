@@ -1,0 +1,173 @@
+'use client';
+
+// Rejoindre en une étape : prénom, puis le cercle. Le code de secours est montré juste après.
+import { useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState, type FormEvent } from 'react';
+
+import { ArrowRight, Copy, LogIn, UserPlus } from '@/components/icons';
+import { useToast } from '@/components/Toast';
+import { FormError, Spinner } from '@/components/ui';
+import { api } from '@/lib/api';
+import { TEXT } from '@/lib/rules';
+import type { User } from '@/lib/types';
+
+type Props = {
+  code: string;
+  circleId: string;
+  circleName: string;
+  userName: string | null;
+  closed: 'full' | 'started' | null;
+};
+
+export function InviteJoin({ code, circleId, circleName, userName, closed }: Props) {
+  const router = useRouter();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [recovery, setRecovery] = useState<string | null>(null);
+
+  const circlePath = `/app/cercle/${circleId}`;
+  const back = encodeURIComponent(`/rejoindre/${code}`);
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const join = () => api<{ id: string }>('/api/circles/join', { body: { code } });
+
+  if (closed) {
+    return (
+      <div className="card invite-card">
+        <h2 className="sheet-h">{closed === 'full' ? 'Ce cercle est complet' : 'Ce cercle a déjà commencé'}</h2>
+        <p className="sub m-0">
+          Il n'accepte plus de nouveaux membres. Tu peux créer ton propre cercle avec tes proches : c'est gratuit.
+        </p>
+        <div className="btn-row">
+          <Link className="btn" href={userName ? '/app/creer' : '/connexion?next=%2Fapp%2Fcreer'}>
+            <ArrowRight strokeWidth={1.9} aria-hidden />
+            Créer mon cercle
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (recovery) {
+    return (
+      <div className="card invite-card">
+        <h2 className="sheet-h">Bienvenue dans « {circleName} »</h2>
+        <p className="sub m-0">
+          Voici ton code de secours. Note-le dans un endroit sûr : il te permet de retrouver ton compte sur un autre
+          téléphone, et il ne sera plus affiché.
+        </p>
+        <div className="recovery-code">{recovery}</div>
+        {/* Compte créé mais adhésion refusée (cercle complété entre-temps) : on va à l'accueil. */}
+        <FormError error={error} />
+        <div className="btn-row">
+          <button type="button" className="btn" disabled={busy} onClick={() => router.replace(error ? '/app' : circlePath)}>
+            {busy ? <Spinner /> : <ArrowRight strokeWidth={1.9} aria-hidden />}
+            {error ? "J'ai noté, aller à l'accueil" : "J'ai noté, voir le cercle"}
+          </button>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(recovery);
+                toast('Code copié.', Copy);
+              } catch {
+                toast('Copie impossible : recopie-le à la main.', Copy);
+              }
+            }}
+          >
+            <Copy strokeWidth={1.9} aria-hidden />
+            Copier
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (userName) {
+    return (
+      <div className="card invite-card">
+        <h2 className="sheet-h">Rejoindre « {circleName} »</h2>
+        <p className="sub m-0">Tu es connecté en tant que {userName}. Les membres verront ce prénom.</p>
+        <FormError error={error} />
+        <div className="btn-row">
+          <button
+            type="button"
+            className="btn"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await join();
+                await qc.invalidateQueries();
+                toast('Bienvenue dans le cercle.');
+                router.replace(circlePath);
+              })
+            }
+          >
+            {busy ? <Spinner /> : <UserPlus strokeWidth={1.9} aria-hidden />}
+            Rejoindre le cercle
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    return run(async () => {
+      const r = await api<{ user: User; recoveryCode: string }>('/api/auth/signup', { body: { displayName: name } });
+      qc.setQueryData(['me'], r.user);
+      // Le compte existe : même si l'adhésion échoue (cercle complété entre-temps), le code doit être montré.
+      setRecovery(r.recoveryCode);
+      await join();
+    });
+  };
+
+  return (
+    <form className="card invite-card" onSubmit={submit}>
+      <h2 className="sheet-h">Rejoindre avec ton prénom</h2>
+      <p className="sub m-0">Pas de numéro ni de mot de passe : les membres du cercle verront ton prénom.</p>
+      <label className="fl" htmlFor="invite-name">
+        Ton prénom
+      </label>
+      <input
+        id="invite-name"
+        className="input big"
+        autoComplete="given-name"
+        maxLength={TEXT.displayNameMax}
+        placeholder="Akossiwa"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        required
+      />
+      <FormError error={error} />
+      <button className="btn mt-16" disabled={busy || !name.trim()}>
+        {busy ? <Spinner /> : <UserPlus strokeWidth={1.9} aria-hidden />}
+        Rejoindre le cercle
+      </button>
+      <p className="sub m-t14">
+        En continuant, tu acceptes les <a className="text-link" href="/conditions">conditions d'utilisation</a>.
+      </p>
+      <Link className="linkbtn pl-0 inline-icon" href={`/connexion?mode=code&next=${back}`}>
+        <LogIn className="icon-sm" strokeWidth={1.9} aria-hidden />
+        J'ai déjà un compte Pépite
+      </Link>
+    </form>
+  );
+}

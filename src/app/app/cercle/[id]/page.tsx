@@ -139,7 +139,7 @@ function Forming({ d }: { d: CircleData }) {
   const text =
     `Rejoins mon cercle « ${c.name} » sur Pépite : ${fcfa(c.amount)} ${per(c.frequency, c.periodDays)}, ${c.size} membres. ` +
     `Code d'invitation : ${c.inviteCode}` +
-    (origin ? `\n${origin}/rejoindre?code=${c.inviteCode}` : '');
+    (origin ? `\n${origin}/rejoindre/${c.inviteCode}` : '');
 
   const copy = async () => {
     try {

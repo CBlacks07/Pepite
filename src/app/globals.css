@@ -2628,6 +2628,99 @@ textarea.input {
 .mb-10 { margin-bottom: 10px; }
 .mb-18 { margin-bottom: 18px; }
 
+/* Page d'invitation (/rejoindre/CODE) */
+.invite-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-areas: "head card" "details card";
+  column-gap: 48px;
+  align-items: start;
+}
+.invite-head { grid-area: head; }
+.invite-details { grid-area: details; }
+.invite-grid > .invite-card { grid-area: card; }
+.invite-title {
+  overflow-wrap: anywhere;
+  font-family: var(--f-display);
+  font-size: clamp(32px, 4.4vw, 52px);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  color: var(--brand);
+  margin: 8px 0 24px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 22px;
+}
+.facts > div {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 14px 16px;
+}
+.facts dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.facts dt svg.lucide { width: 16px; height: 16px; color: var(--brand); }
+.facts dd {
+  margin: 6px 0 0;
+  font-family: var(--f-display);
+  font-size: 21px;
+  font-weight: 700;
+}
+.gold-text { color: var(--gold-deep); }
+.invite-members {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.invite-members li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  font-weight: 600;
+  font-size: 14px;
+}
+.invite-members li small {
+  display: block;
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1;
+}
+.invite-members li .av { width: 30px; height: 30px; font-size: 13px; }
+.invite-members li.free {
+  background: transparent;
+  border: 1px dashed var(--line-strong);
+  color: var(--muted);
+}
+.invite-members li.free .av { background: transparent; border: 1px dashed var(--line-strong); color: var(--muted); }
+.invite-card { position: sticky; top: 90px; }
+.invite-foot { margin-top: 28px; }
+.invite-missing { max-width: 560px; }
+.invite-missing .code-form { margin-top: 18px; }
+@media (max-width: 860px) {
+  .invite-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "card" "details"; }
+  .invite-card { position: static; margin-bottom: 24px; }
+}
+@media (max-width: 420px) {
+  .facts { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .facts dd { font-size: 18px; }
+}
+
 /* Connexion : aide « J'ai oublié mon code » */
 .forgot {
   margin-top: 16px;
