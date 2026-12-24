@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 
+import { seen } from '@/lib/motion';
 import type { ContribStatus } from '@/lib/types';
 
 export type RingMember = { id: string; label: string; initial: string; status: ContribStatus; isBeneficiary: boolean };
@@ -18,7 +19,16 @@ const COIN_START_Y = 96;
  * Quand un versement passe à « payé », une pièce tombe dans le bocal ; quand tout le
  * monde a payé, le bocal s'illumine.
  */
-export function JarRing({ members, onSelect }: { members: RingMember[]; onSelect?: (m: RingMember) => void }) {
+export function JarRing({
+  members,
+  onSelect,
+  memoryKey,
+}: {
+  members: RingMember[];
+  onSelect?: (m: RingMember) => void;
+  /** Identifiant du tour : les pièces validées pendant ton absence tombent à ton retour. */
+  memoryKey?: string;
+}) {
   const uid = useId().replace(/:/g, '');
   const n = members.length;
   const benI = Math.max(0, members.findIndex((m) => m.isBeneficiary));
@@ -33,21 +43,29 @@ export function JarRing({ members, onSelect }: { members: RingMember[]; onSelect
     return () => cancelAnimationFrame(t);
   }, [ratio]);
 
-  // Une pièce par versement validé depuis le dernier affichage.
+  // Une pièce par versement validé depuis le dernier affichage (sur cet appareil), trois au plus.
   const previous = useRef<number | null>(null);
-  const [drops, setDrops] = useState<number[]>([]);
+  const [drops, setDrops] = useState<{ key: number; delay: number }[]>([]);
   useEffect(() => {
-    const before = previous.current;
+    let before = previous.current;
+    if (before === null && memoryKey) {
+      const stored = seen.get(`paid:${memoryKey}`);
+      before = stored === null ? 0 : Number(stored) || 0;
+    }
     previous.current = paidCount;
+    if (memoryKey) seen.set(`paid:${memoryKey}`, String(paidCount));
     if (before === null || paidCount <= before) return;
-    const key = Date.now();
-    const raf = requestAnimationFrame(() => setDrops((d) => [...d, key]));
-    const timer = setTimeout(() => setDrops((d) => d.filter((x) => x !== key)), 1000);
+    const count = Math.min(3, paidCount - before);
+    const now = Date.now();
+    const batch = Array.from({ length: count }, (_, i) => ({ key: now + i, delay: 350 + i * 280 }));
+    const keys = new Set(batch.map((b) => b.key));
+    const raf = requestAnimationFrame(() => setDrops((d) => [...d, ...batch]));
+    const timer = setTimeout(() => setDrops((d) => d.filter((x) => !keys.has(x.key))), 1400 + count * 280);
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(timer);
     };
-  }, [paidCount]);
+  }, [paidCount, memoryKey]);
 
   const fillTop = JAR.y + (1 - ratio) * JAR.h;
 
@@ -77,8 +95,12 @@ export function JarRing({ members, onSelect }: { members: RingMember[]; onSelect
         </g>
       </g>
       <rect x={JAR.x} y={JAR.y} width={JAR.w} height={JAR.h} rx="22" className="jar-line" />
-      {drops.map((key) => (
-        <g key={key} className="coin-drop" style={{ '--to': `${(fillTop - COIN_START_Y).toFixed(0)}px` } as CSSProperties}>
+      {drops.map(({ key, delay }) => (
+        <g
+          key={key}
+          className="coin-drop"
+          style={{ '--to': `${(fillTop - COIN_START_Y).toFixed(0)}px`, animationDelay: `${delay}ms` } as CSSProperties}
+        >
           <ellipse cx={CX} cy={COIN_START_Y} rx="10" ry="4.5" className="coin-face" />
         </g>
       ))}

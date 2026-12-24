@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { A } from '@/components/A';
+import { CountUp } from '@/components/CountUp';
 import { HeroRings } from '@/components/HeroRings';
 import {
   BadgeCheck,
@@ -203,7 +204,7 @@ export default function Accueil() {
           Mis de côté en {d.year}
         </div>
         <div className="big num">
-          {num(d.saved)} <small>F&nbsp;CFA</small>
+          <CountUp value={d.saved} format={num} /> <small>F&nbsp;CFA</small>
         </div>
         <div className="next">
           <CalendarDays strokeWidth={1.9} aria-hidden />

@@ -1,9 +1,10 @@
 'use client';
 
 import { useParams, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { A } from '@/components/A';
+import { Confetti } from '@/components/Confetti';
 import {
   MessageCircle,
   Banknote,
@@ -36,6 +37,7 @@ import { useToast } from '@/components/Toast';
 import { ErrorNotice, FormError, PageSkeleton, Spinner, StatusPill } from '@/components/ui';
 import { dateLong, dateShort, dateTime, fcfa, initial, per } from '@/lib/format';
 import { useIsClient } from '@/lib/hooks';
+import { reducedMotion, seen, useCountUp } from '@/lib/motion';
 import { inviteMessage } from '@/lib/invite';
 import { whatsappShareLink } from '@/lib/phone';
 import { useCircle, useDeclare, useRemind, useValidate } from '@/lib/queries';
@@ -287,6 +289,7 @@ function Active({ d }: { d: CircleData }) {
   const due = c.size - paid - sent;
   const mine = status.get(d.me);
   const done = c.status === 'completed';
+  const potFull = !done && paid >= c.size;
 
   const openPay = (t: PayTarget) => {
     setMethod('mobile_money');
@@ -363,9 +366,15 @@ function Active({ d }: { d: CircleData }) {
               <HandCoins strokeWidth={1.9} aria-hidden />
             </span>
             <div>
-              <b>C'est ton tour : tu reçois {fcfa(c.size * c.amount)}</b>
+              <b>
+                {potFull
+                  ? `Cagnotte complète : tu as reçu ${fcfa(c.size * c.amount)}`
+                  : `C'est ton tour : tu reçois ${fcfa(c.size * c.amount)}`}
+              </b>
               <div className="sub">
-                {sent
+                {potFull
+                  ? "Tout le monde a versé sa part et tu as tout validé. Bravo à ton cercle."
+                  : sent
                   ? `${sent} ${sent > 1 ? 'reçus attendent' : 'reçu attend'} ta validation. Valide dès que tu vois l'argent arriver.`
                   : "Valide chaque versement dès que tu vois l'argent arriver."}
               </div>
@@ -431,9 +440,10 @@ function Active({ d }: { d: CircleData }) {
         </div>
       )}
 
-      <div className="card pb-4">
+      <div className="card pb-4 pot">
       <div className="ringwrap">
         <JarRing
+          memoryKey={cur.roundId}
           members={ring}
           onSelect={
             done
@@ -447,14 +457,13 @@ function Active({ d }: { d: CircleData }) {
           }
         />
       </div>
-      <div className="amount num">
-        {fcfa(paid * c.amount)}
-        <small>sur {fcfa(c.size * c.amount)}</small>
-      </div>
+      <PotAmount roundId={cur.roundId} collected={paid * c.amount} total={c.size * c.amount} full={potFull} />
       <p className="sub center m-t6">
         {done
           ? 'Cercle terminé : chacun a reçu sa cagnotte.'
-          : `Tour ${cur.number} : cagnotte pour ${iReceive ? 'toi' : ben}. Versements avant le ${dateLong(cur.dueOn)}.`}
+          : potFull
+            ? `Tour ${cur.number} : cagnotte complète, ${iReceive ? 'tu as' : `${ben} a`} tout reçu.`
+            : `Tour ${cur.number} : cagnotte pour ${iReceive ? 'toi' : ben}. Versements avant le ${dateLong(cur.dueOn)}.`}
       </p>
       <div className="counts">
         <span className="pill p-paid">
@@ -809,6 +818,32 @@ function Active({ d }: { d: CircleData }) {
 }
 
 /* ---------- Règles ---------- */
+
+/** Montant de la cagnotte qui défile, et une pluie de pièces la première fois qu'elle est complète. */
+function PotAmount({ roundId, collected, total, full }: { roundId: string; collected: number; total: number; full: boolean }) {
+  const shown = useCountUp(collected);
+  const [party, setParty] = useState(false);
+  useEffect(() => {
+    if (!full || seen.get(`full:${roundId}`)) return;
+    seen.set(`full:${roundId}`, '1');
+    if (reducedMotion()) return;
+    const on = setTimeout(() => setParty(true), 900);
+    const off = setTimeout(() => setParty(false), 3600);
+    return () => {
+      clearTimeout(on);
+      clearTimeout(off);
+    };
+  }, [full, roundId]);
+  return (
+    <>
+      {party && <Confetti />}
+      <div className={`amount num${full ? ' is-full' : ''}`}>
+        {fcfa(shown)}
+        <small>sur {fcfa(total)}</small>
+      </div>
+    </>
+  );
+}
 
 function Rules({ d }: { d: CircleData }) {
   const c = d.circle;

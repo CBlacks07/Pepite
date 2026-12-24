@@ -3039,6 +3039,56 @@ svg.lucide.icon-sm {
   fill: var(--gold-deep);
   text-anchor: middle;
 }
+/* Cagnotte complète : montant doré et pluie de pièces, une seule fois par tour. */
+.pot {
+  position: relative;
+  overflow: hidden;
+}
+.amount.is-full {
+  color: var(--gold-deep);
+  transition: color 0.4s;
+}
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.confetti span {
+  position: absolute;
+  top: -14px;
+  width: 7px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: confetti 2.1s cubic-bezier(0.25, 0.6, 0.4, 1) forwards;
+}
+.confetti span.coin {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--gold-deep);
+}
+@keyframes confetti {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  10% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift, 0px), var(--fall, 300px)) rotate(var(--spin, 360deg));
+  }
+}
+/* Part validée : l'icône apparaît avec un petit rebond. */
+.cta.ok .itile svg {
+  animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
 /* Nouveau ticket : il sort comme d'une machine. */
 .ticket.is-new {
   animation: ticket-print 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
