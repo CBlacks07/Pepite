@@ -22,6 +22,12 @@ export default function Confidentialite() {
           « Téléphone Android · Chrome »). Votre empreinte et votre visage ne quittent jamais votre téléphone ; Pépite
           ne les reçoit pas. Vous pouvez retirer un appareil à tout moment depuis votre profil.
         </li>
+        <li>
+          Si vous demandez à récupérer votre compte par votre cercle : la demande, le cercle choisi, la personne qui l'a
+          confirmée ou refusée, et les dates. La personne qui confirme voit seulement votre prénom et un code de
+          vérification, rien de votre compte. Si vous connectez un autre appareil avec un QR code, le nom de cet appareil
+          est noté.
+        </li>
         <li>Vos cercles, vos versements déclarés (moyen de paiement, référence, dates) et leurs validations.</li>
         <li>
           Si vous activez les notifications : l'adresse technique que votre navigateur fournit pour vous les envoyer

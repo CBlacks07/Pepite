@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type CSSProperties } from 'react';
 
 import { BadgeCheck, CalendarCheck, Check, Copy, KeyRound, Lock, LogOut, UserPlus } from '@/components/icons';
+import { DeviceLink } from '@/components/DeviceLink';
 import { PasskeySettings } from '@/components/Passkey';
 import { PushSettings } from '@/components/Push';
 import { useToast } from '@/components/Toast';
@@ -247,6 +248,9 @@ export default function Profil() {
 
           <h2 className="section-h">Connexion par empreinte</h2>
           <PasskeySettings />
+
+          <h2 className="section-h">Autre appareil</h2>
+          <DeviceLink />
 
           <h2 className="section-h">Code de secours</h2>
           <div className="card">

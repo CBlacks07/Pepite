@@ -24,6 +24,7 @@ import {
 } from '@/components/icons';
 import { InstallBanner } from '@/components/InstallBanner';
 import { PushPrompt } from '@/components/Push';
+import { RecoveryInbox } from '@/components/Recovery';
 import { RecoveryResetNotice } from '@/components/RecoveryResetNotice';
 import { TodoCard } from '@/components/TodoCard';
 import { Sheet } from '@/components/Sheet';
@@ -191,6 +192,7 @@ export default function Accueil() {
       </div>
 
       <InstallBanner />
+      <RecoveryInbox />
       <PushPrompt />
       {d.recoveryResetAt && <RecoveryResetNotice at={d.recoveryResetAt} />}
 

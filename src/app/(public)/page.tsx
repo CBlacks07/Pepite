@@ -41,6 +41,10 @@ const FAQ = [
     a: 'L’inscription se fait avec ton prénom. Ensuite, tu te reconnectes avec ton empreinte, ton visage ou le code de ton téléphone, sans rien taper. Garde quand même ton code de secours : il sert si l’empreinte n’est pas disponible, par exemple sur un autre téléphone.',
   },
   {
+    q: 'Et si je perds mon téléphone ?',
+    a: 'Si ton empreinte était sauvegardée sur ton compte Google ou iCloud, elle revient sur le nouveau téléphone. Sinon, tape ton code de secours. Et si tu as tout perdu, l’organisateur de ton cercle confirme que c’est toi : ton compte revient 24 h plus tard, le temps d’annuler si quelqu’un se fait passer pour toi.',
+  },
+  {
     q: 'Comment je reçois les rappels ?',
     a: 'Par une notification sur ton téléphone, même quand Pépite est fermée. Active-les depuis l’accueil ou ton profil. Sur iPhone, installe d’abord Pépite sur ton écran d’accueil (Partager, puis « Sur l’écran d’accueil »).',
   },

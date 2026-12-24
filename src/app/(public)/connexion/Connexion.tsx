@@ -174,10 +174,14 @@ export function Connexion({ next, initialMode, invited }: { next: string; initia
             <ol className="plain-list">
               <li>
                 Encore connecté sur un autre téléphone ou ordinateur ? Ouvre Pépite dessus, va dans <b>Profil</b> puis{' '}
-                <b>Code de secours</b> et crée un nouveau code.
+                <b>Autre appareil</b>, et scanne le QR code avec ce téléphone.
               </li>
               <li>
-                Sinon, écris à l'équipe Pépite{SUPPORT_WHATSAPP ? ' sur WhatsApp' : " (l'organisateur de ton cercle peut transmettre)"}{' '}
+                Plus rien du tout ? <a className="text-link" href="/recuperer">Demande à ton cercle de confirmer que c'est toi</a>
+                . L'organisateur confirme, et ton compte revient 24 h plus tard.
+              </li>
+              <li>
+                Si tu es seul dans ton cercle, écris à l'équipe Pépite{SUPPORT_WHATSAPP ? ' sur WhatsApp' : " (l'organisateur de ton cercle peut transmettre)"}{' '}
                 en donnant ton prénom et le nom de ton cercle. On vérifie que c'est bien toi, puis on t'envoie un nouveau
                 code en privé.
               </li>

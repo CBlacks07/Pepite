@@ -72,4 +72,6 @@ export const RATE_LIMITS = {
   signup: { max: 20, windowSeconds: 60 * 60 },
   /** Codes de secours faux : au-delà, plus aucun essai jusqu'à la fenêtre suivante. */
   recoverFailures: { max: 10, windowSeconds: 15 * 60 },
+  /** Demandes de récupération par le cercle. */
+  recoveryRequests: { max: 5, windowSeconds: 60 * 60 },
 } as const;

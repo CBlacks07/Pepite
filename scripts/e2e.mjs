@@ -285,6 +285,46 @@ try {
     ok((await call('/api/auth/passkey', { method: 'DELETE', body: { id: 'inconnue' }, cookie: komlan.cookie })).status === 404, "on ne retire pas une clé qui n'est pas à soi");
   }
 
+  console.log('\nRécupération par le cercle');
+  {
+    const yao = await signUp('Yao');
+    const edem = await signUp('Edem');
+    const mine = await call('/api/circles', { cookie: yao.cookie, body: { name: 'E2E Récupération', amount: 5000, frequency: 'weekly', size: 3, newMembersLast: false, depositRequired: false } });
+    await call('/api/circles/join', { cookie: edem.cookie, body: { code: mine.data.inviteCode } });
+    ok((await call('/api/recovery/members', { body: { code: 'ZZZZZZ' } })).status === 404, 'code de cercle inconnu refusé');
+    const found = await call('/api/recovery/members', { body: { code: `https://pepite0.vercel.app/rejoindre/${mine.data.inviteCode}` } });
+    ok(found.status === 200 && found.data.members.length === 2, 'cercle retrouvé avec le lien entier collé');
+    ok((await call('/api/recovery', { body: { code: mine.data.inviteCode, memberId: komlan.id } })).status === 403, "on ne peut pas viser quelqu'un qui n'est pas du cercle");
+    const req = await call('/api/recovery', { body: { code: mine.data.inviteCode, memberId: edem.id } });
+    ok(req.status === 201 && /^\d{4}$/.test(req.data?.checkCode ?? ''), 'demande envoyée, code de vérification à 4 chiffres');
+    const token = req.data.token;
+    ok((await call('/api/recovery/status', { body: { token: 'x' } })).status === 400, 'jeton mal formé refusé');
+    const inbox = await call('/api/recovery/inbox', { cookie: yao.cookie });
+    const item = inbox.data?.toDecide?.find((x) => x.checkCode === req.data.checkCode);
+    ok(!!item, "l'organisateur voit la demande et le même code");
+    ok((await call('/api/recovery/inbox', { cookie: edem.cookie })).data?.aboutMe?.length === 1, 'la personne visée voit la demande sur son appareil');
+    ok((await call(`/api/recovery/${item.id}/decide`, { cookie: edem.cookie, body: { approve: true } })).status === 403, 'on ne confirme pas sa propre demande');
+    ok((await call(`/api/recovery/${item.id}/decide`, { cookie: yao.cookie, body: { approve: true } })).status === 200, "l'organisateur confirme");
+    ok((await call('/api/recovery/complete', { body: { token } })).status === 409, 'rien avant la fin des 24 h');
+    await sql`update account_recoveries set available_at = now() - interval '1 minute' where token_hash is not null and user_id = ${edem.id}`;
+    const done = await call('/api/recovery/complete', { body: { token } });
+    ok(done.status === 200 && /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(done.data?.recoveryCode ?? ''), 'compte récupéré, nouveau code de secours');
+    ok((await call('/api/me', { cookie: edem.cookie })).status === 401, 'les anciennes sessions sont fermées');
+    ok((await call('/api/auth/recover', { body: { code: edem.code } })).status === 404, "l'ancien code de secours ne marche plus");
+    ok((await call('/api/recovery/complete', { body: { token } })).status === 409, 'la demande ne sert qu\'une fois');
+
+    console.log('\nConnecter un autre appareil (QR code)');
+    ok((await call('/api/link', { body: {} })).status === 401, 'QR code impossible sans être connecté');
+    const link = await call('/api/link', { cookie: yao.cookie, body: {} });
+    ok(link.status === 201 && /^[A-Za-z0-9]{40}$/.test(link.data?.token ?? ''), 'QR code créé');
+    ok((await call('/api/link/peek', { body: { token: link.data.token } })).data?.name === `${PREFIX}Yao`, 'le nouvel appareil voit le prénom du compte');
+    const claim = await call('/api/link/claim', { body: { token: link.data.token } });
+    const linkedCookie = sessionOf(claim);
+    ok(claim.status === 200 && (await call('/api/me', { cookie: linkedCookie })).data?.user?.id === yao.id, 'nouvel appareil connecté au bon compte');
+    ok((await call('/api/link/claim', { body: { token: link.data.token } })).status === 410, 'un QR code ne sert qu\'une fois');
+    ok((await call('/api/link/status', { cookie: yao.cookie, body: { token: link.data.token } })).data?.claimed === true, "l'appareil d'origine voit la connexion");
+  }
+
   console.log('\nDéconnexion');
   const out = await call('/api/auth/logout', { cookie: payer.cookie, body: {} });
   ok(out.status === 200 && out.setCookie.some((x) => /Max-Age=0/.test(x)), 'cookie effacé');

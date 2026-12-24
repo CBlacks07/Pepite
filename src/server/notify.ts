@@ -178,6 +178,90 @@ export function notifyRecoveryReset(userId: string) {
   ]);
 }
 
+/**
+ * Demande de récupération : ceux qui peuvent confirmer sont prévenus, et la personne
+ * elle-même aussi, sur ses anciens appareils, pour pouvoir annuler si ce n'est pas elle.
+ */
+export function notifyRecoveryRequested(recoveryId: string) {
+  pushLater(async (): Promise<Out[]> => {
+    const sql = db();
+    const [a] = await sql`
+      select a.user_id, a.check_code, c.name as circle, u.display_name as name,
+             (select role from circle_members where circle_id = a.circle_id and user_id = a.user_id) as role
+      from account_recoveries a join circles c on c.id = a.circle_id join users u on u.id = a.user_id
+      where a.id = ${recoveryId}
+    `;
+    if (!a) return [];
+    const judges = await sql`
+      select user_id from circle_members
+      where circle_id = (select circle_id from account_recoveries where id = ${recoveryId})
+        and user_id <> ${a.user_id}
+        and (role = 'organizer' or ${a.role} = 'organizer')
+    `;
+    return [
+      {
+        to: judges.map((j) => j.user_id),
+        message: {
+          title: `${a.name} demande à récupérer son compte`,
+          body: `${a.circle} : appelle-le ou vois-le avant de confirmer. Code affiché sur son téléphone : ${a.check_code}.`,
+          url: '/app',
+          tag: `recovery-${recoveryId}`,
+        },
+        options: { urgency: 'high' },
+      },
+      {
+        to: [a.user_id],
+        message: {
+          title: "Quelqu'un demande à récupérer ton compte",
+          body: "Si c'est toi sur un nouveau téléphone, tout va bien. Sinon, ouvre Pépite et annule la demande.",
+          url: '/app',
+          tag: 'recovery-me',
+        },
+        options: { urgency: 'high' },
+      },
+    ];
+  });
+}
+
+/** Demande confirmée : la personne a 24 h pour annuler depuis un ancien appareil. */
+export function notifyRecoveryApproved(recoveryId: string) {
+  pushLater(async (): Promise<Out[]> => {
+    const [a] = await db()`
+      select a.user_id, d.display_name as judge
+      from account_recoveries a left join users d on d.id = a.decided_by
+      where a.id = ${recoveryId} and a.status = 'approved'
+    `;
+    if (!a) return [];
+    return [
+      {
+        to: [a.user_id],
+        message: {
+          title: 'Récupération de ton compte confirmée',
+          body: `${a.judge ?? 'Ton cercle'} a confirmé. Ton compte passera sur le nouveau téléphone dans 24 h. Ce n'est pas toi ? Ouvre Pépite et annule.`,
+          url: '/app',
+          tag: 'recovery-me',
+        },
+        options: { urgency: 'high' },
+      },
+    ];
+  });
+}
+
+/** Un nouvel appareil s'est connecté avec un QR code. */
+export function notifyDeviceLinked(userId: string, label: string) {
+  pushLater(async (): Promise<Out[]> => [
+    {
+      to: [userId],
+      message: {
+        title: 'Nouvel appareil connecté',
+        body: `${label} est maintenant connecté à ton compte. Si ce n'est pas toi, change ton code de secours et préviens l'équipe Pépite.`,
+        url: '/app/profil',
+        tag: 'device-link',
+      },
+    },
+  ]);
+}
+
 /** Résultats du tirage du dimanche : les gagnants d'abord, puis les autres participants. */
 export function notifyDrawResults(drawOn: string) {
   pushLater(async (): Promise<Out[]> => {
