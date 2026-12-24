@@ -39,7 +39,7 @@ export const GET = route(async (request, params) => {
     `,
     // Versements des tours passés toujours pas validés.
     sql`
-      select k.member_id, k.status, r.id as round_id, r.number, r.beneficiary_id, r.due_on::text as due_on
+      select k.member_id, k.status, k.method, k.reference, k.sent_at, r.id as round_id, r.number, r.beneficiary_id, r.due_on::text as due_on
       from contributions k join rounds r on r.id = k.round_id
       where r.circle_id = ${id} and r.due_on < lome_today() and k.status <> 'paid'
       order by r.number, k.member_id
@@ -112,6 +112,9 @@ export const GET = route(async (request, params) => {
       beneficiaryId: k.beneficiary_id,
       dueOn: k.due_on,
       status: k.status,
+      method: k.method,
+      reference: k.reference,
+      sentAt: k.sent_at,
     })),
   });
 });

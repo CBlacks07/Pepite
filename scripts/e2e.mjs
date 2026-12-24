@@ -237,6 +237,18 @@ try {
   ok((await call('/api/me', { method: 'PATCH', cookie: komlan.cookie, body: { ackRecoveryReset: true } })).status === 200 && (await call('/api/home', { cookie: komlan.cookie })).data.recoveryResetAt === null, "« C'est bien moi » : alerte retirée");
   komlan.code = reset.data.recoveryCode;
 
+  console.log('\nDeux membres du même prénom');
+  const homo = await call('/api/circles', { cookie: komlan.cookie, body: { name: 'Homonymes', amount: 500, size: 3, frequency: 'weekly', newMembersLast: false, depositRequired: false } });
+  const twin = await call('/api/auth/signup', { body: { displayName: `  ${PREFIX}KÔMLAN ` } });
+  const twinCookie = sessionOf(twin);
+  const twinJoin = await call('/api/circles/join', { cookie: twinCookie, body: { code: homo.data.inviteCode } });
+  ok(twinJoin.status === 409 && twinJoin.data?.code === 'name_taken', "même prénom (majuscules, accent, espaces) : entrée refusée avec une demande de précision");
+  ok((await call(`/rejoindre/${homo.data.inviteCode}`)).status === 200, "page d'invitation toujours visible");
+  ok((await call('/api/me', { method: 'PATCH', cookie: twinCookie, body: { displayName: `${PREFIX}Komlan de Bè` } })).status === 200, 'précision ajoutée : « Komlan de Bè »');
+  ok((await call('/api/circles/join', { cookie: twinCookie, body: { code: homo.data.inviteCode } })).status === 200, 'puis entrée acceptée');
+  const back2 = await call('/api/me', { method: 'PATCH', cookie: twinCookie, body: { displayName: `${PREFIX}komlan` } });
+  ok(back2.status === 409 && back2.data?.code === 'name_taken', 'impossible ensuite de reprendre le prénom de Komlan dans le profil');
+
   console.log('\nNotifications sur le téléphone');
   const pushInfo = await call('/api/push', { cookie: komlan.cookie });
   ok(pushInfo.status === 200 && typeof pushInfo.data.enabled === 'boolean', `état des notifications lisible (serveur : ${pushInfo.data?.enabled ? 'activées' : 'sans clés'})`);

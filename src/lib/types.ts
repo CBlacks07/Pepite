@@ -94,7 +94,17 @@ export type CircleData = {
     }[];
     remindedIds: string[];
   } | null;
-  late: { roundId: string; number: number; memberId: string; beneficiaryId: string; dueOn: string; status: ContribStatus }[];
+  late: {
+    roundId: string;
+    number: number;
+    memberId: string;
+    beneficiaryId: string;
+    dueOn: string;
+    status: ContribStatus;
+    method: Method | null;
+    reference: string | null;
+    sentAt: string | null;
+  }[];
 };
 
 export type TicketsData = {

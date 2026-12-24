@@ -66,6 +66,9 @@ export const dateLong = (day: string) => longDay.format(parseDay(day));
 export const dateShort = (day: string) => shortDay.format(parseDay(day));
 export const dayOfMonth = (day: string) => dayNum.format(parseDay(day));
 export const monthOf = (iso: string) => monthYear.format(new Date(iso));
+/** « mer. 24 déc., 14:05 » (Lomé est à UTC toute l'année). */
+const dayTime = fmt({ weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+export const dateTime = (iso: string) => dayTime.format(new Date(iso));
 
 export function todayLome(): string {
   return new Date().toISOString().slice(0, 10);

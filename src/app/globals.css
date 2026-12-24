@@ -1054,16 +1054,19 @@ svg.lucide {
 }
 .members li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   padding: 10px 12px;
   border-bottom: 1px solid var(--line);
 }
+/* Sur un écran étroit, le bouton et l'étiquette passent sous le nom au lieu de déborder. */
+.members li > .pill { margin-left: auto; }
 .members li:last-child {
   border-bottom: 0;
 }
 .members .nm {
-  flex: 1;
+  flex: 1 1 150px;
   min-width: 0;
   font-weight: 600;
   font-size: 14px;
@@ -2627,6 +2630,25 @@ textarea.input {
 .mt-16 { margin-top: 16px; }
 .mb-10 { margin-bottom: 10px; }
 .mb-18 { margin-bottom: 18px; }
+
+/* Récapitulatif d'un reçu avant validation */
+.receipt {
+  margin: 14px 0;
+  padding: 4px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--screen);
+}
+.receipt > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.receipt > div:last-child { border-bottom: 0; }
+.receipt dt { color: var(--muted); font-size: 14px; }
+.receipt dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 
 /* Page d'invitation (/rejoindre/CODE) */
 .invite-grid {

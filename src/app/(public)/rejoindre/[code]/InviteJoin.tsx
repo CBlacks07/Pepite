@@ -7,9 +7,11 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
 import { ArrowRight, Copy, LogIn, UserPlus } from '@/components/icons';
+import { RenameToJoin } from '@/components/RenameToJoin';
 import { useToast } from '@/components/Toast';
 import { FormError, Spinner } from '@/components/ui';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
+import { nameHint, nameKey } from '@/lib/names';
 import { TEXT } from '@/lib/rules';
 import type { User } from '@/lib/types';
 
@@ -19,9 +21,11 @@ type Props = {
   circleName: string;
   userName: string | null;
   closed: 'full' | 'started' | null;
+  /** Prénoms déjà dans le cercle (forme de comparaison) : deux membres ne portent pas le même. */
+  takenKeys: string[];
 };
 
-export function InviteJoin({ code, circleId, circleName, userName, closed }: Props) {
+export function InviteJoin({ code, circleId, circleName, userName, closed, takenKeys }: Props) {
   const router = useRouter();
   const qc = useQueryClient();
   const toast = useToast();
@@ -29,6 +33,8 @@ export function InviteJoin({ code, circleId, circleName, userName, closed }: Pro
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [recovery, setRecovery] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState(!!userName && takenKeys.includes(nameKey(userName)));
+  const clash = !!name.trim() && takenKeys.includes(nameKey(name));
 
   const circlePath = `/app/cercle/${circleId}`;
   const back = encodeURIComponent(`/rejoindre/${code}`);
@@ -46,6 +52,13 @@ export function InviteJoin({ code, circleId, circleName, userName, closed }: Pro
   }
 
   const join = () => api<{ id: string }>('/api/circles/join', { body: { code } });
+
+  const enter = async () => {
+    await join();
+    await qc.invalidateQueries();
+    toast('Bienvenue dans le cercle.');
+    router.replace(circlePath);
+  };
 
   if (closed) {
     return (
@@ -73,8 +86,15 @@ export function InviteJoin({ code, circleId, circleName, userName, closed }: Pro
           téléphone, et il ne sera plus affiché.
         </p>
         <div className="recovery-code">{recovery}</div>
-        {/* Compte créé mais adhésion refusée (cercle complété entre-temps) : on va à l'accueil. */}
-        <FormError error={error} />
+        {error instanceof ApiError && error.code === 'name_taken' ? (
+          // Prénom pris entre-temps par quelqu'un d'autre : une précision, puis le cercle.
+          <RenameToJoin currentName={name} onJoin={enter} />
+        ) : (
+          <>
+            {/* Compte créé mais adhésion refusée (cercle complété entre-temps) : on va à l'accueil. */}
+            <FormError error={error} />
+          </>
+        )}
         <div className="btn-row">
           <button type="button" className="btn" disabled={busy} onClick={() => router.replace(error ? '/app' : circlePath)}>
             {busy ? <Spinner /> : <ArrowRight strokeWidth={1.9} aria-hidden />}
@@ -104,26 +124,35 @@ export function InviteJoin({ code, circleId, circleName, userName, closed }: Pro
     return (
       <div className="card invite-card">
         <h2 className="sheet-h">Rejoindre « {circleName} »</h2>
-        <p className="sub m-0">Tu es connecté en tant que {userName}. Les membres verront ce prénom.</p>
-        <FormError error={error} />
-        <div className="btn-row">
-          <button
-            type="button"
-            className="btn"
-            disabled={busy}
-            onClick={() =>
-              run(async () => {
-                await join();
-                await qc.invalidateQueries();
-                toast('Bienvenue dans le cercle.');
-                router.replace(circlePath);
-              })
-            }
-          >
-            {busy ? <Spinner /> : <UserPlus strokeWidth={1.9} aria-hidden />}
-            Rejoindre le cercle
-          </button>
-        </div>
+        {renaming ? (
+          <RenameToJoin currentName={userName} onJoin={enter} />
+        ) : (
+          <>
+            <p className="sub m-0">Tu es connecté en tant que {userName}. Les membres verront ce prénom.</p>
+            <FormError error={error} />
+            <div className="btn-row">
+              <button
+                type="button"
+                className="btn"
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    try {
+                      await enter();
+                    } catch (err) {
+                      // Prénom pris entre-temps : on propose d'ajouter une précision.
+                      if (err instanceof ApiError && err.code === 'name_taken') setRenaming(true);
+                      else throw err;
+                    }
+                  })
+                }
+              >
+                {busy ? <Spinner /> : <UserPlus strokeWidth={1.9} aria-hidden />}
+                Rejoindre le cercle
+              </button>
+            </div>
+          </>
+        )}
       </div>
     );
   }
@@ -155,9 +184,18 @@ export function InviteJoin({ code, circleId, circleName, userName, closed }: Pro
         value={name}
         onChange={(e) => setName(e.target.value)}
         required
+        aria-describedby={clash ? 'invite-name-clash' : undefined}
       />
+      {clash && (
+        <div className="notice mt-8" id="invite-name-clash">
+          <span>
+            Il y a déjà un ou une <b>{name.trim()}</b> dans ce cercle. Ajoute une précision pour qu'on vous distingue,
+            par exemple : {nameHint(name)}.
+          </span>
+        </div>
+      )}
       <FormError error={error} />
-      <button className="btn mt-16" disabled={busy || !name.trim()}>
+      <button className="btn mt-16" disabled={busy || !name.trim() || clash}>
         {busy ? <Spinner /> : <UserPlus strokeWidth={1.9} aria-hidden />}
         Rejoindre le cercle
       </button>

@@ -34,12 +34,12 @@ import { JarRing, type RingMember } from '@/components/JarRing';
 import { Sheet } from '@/components/Sheet';
 import { useToast } from '@/components/Toast';
 import { ErrorNotice, FormError, PageSkeleton, Spinner, StatusPill } from '@/components/ui';
-import { dateLong, dateShort, fcfa, initial, per } from '@/lib/format';
+import { dateLong, dateShort, dateTime, fcfa, initial, per } from '@/lib/format';
 import { useIsClient } from '@/lib/hooks';
 import { inviteMessage } from '@/lib/invite';
 import { whatsappShareLink } from '@/lib/phone';
 import { useCircle, useDeclare, useRemind, useValidate } from '@/lib/queries';
-import type { CircleData, Method } from '@/lib/types';
+import type { CircleData, ContribStatus, Method } from '@/lib/types';
 import { TEXT } from '@/lib/rules';
 
 type PayTarget = { roundId: string; number: number; beneficiary: string; dueOn: string };
@@ -258,6 +258,15 @@ function Active({ d }: { d: CircleData }) {
   const origin = isClient ? window.location.origin : '';
   const [pay, setPay] = useState<PayTarget | null>(() => payTargetFromLink(d, payer));
   const [rem, setRem] = useState<RemindTarget | null>(null);
+  // Validation : toujours confirmée, avec le reçu sous les yeux (évite de valider le mauvais membre).
+  const [check, setCheck] = useState<{
+    roundId: string;
+    memberId: string;
+    status: ContribStatus;
+    method: Method | null;
+    reference: string | null;
+    sentAt: string | null;
+  } | null>(null);
   const [method, setMethod] = useState<Method>('mobile_money');
   const [reference, setReference] = useState('');
   const [message, setMessage] = useState('');
@@ -501,7 +510,10 @@ function Active({ d }: { d: CircleData }) {
                       type="button"
                       className="linkbtn"
                       disabled={validate.isPending}
-                      onClick={() => doValidate(l.roundId, l.memberId)}
+                      onClick={() => {
+                        validate.reset();
+                        setCheck(l);
+                      }}
                     >
                       {validating(l.roundId, l.memberId) ? <Spinner /> : <CircleCheck strokeWidth={1.9} aria-hidden />}
                       {l.status === 'sent' ? 'Valider' : "J'ai reçu"}
@@ -530,7 +542,7 @@ function Active({ d }: { d: CircleData }) {
                 : `Reçoit le ${dateShort(r.dueOn)}`;
           const detail =
             iReceive && k?.status === 'sent' && k.method
-              ? ` · ${METHOD_LABEL[k.method]}${k.reference ? `, réf. ${k.reference}` : ''}`
+              ? ` · ${METHOD_LABEL[k.method]}${k.reference ? `, réf. ${k.reference}` : ''}${k.sentAt ? `, ${dateTime(k.sentAt)}` : ''}`
               : '';
           let action = null;
           if (!done && k?.status === 'due' && m.id === d.me && !iReceive) {
@@ -550,7 +562,10 @@ function Active({ d }: { d: CircleData }) {
                 type="button"
                 className="linkbtn"
                 disabled={validate.isPending}
-                onClick={() => doValidate(cur.roundId, m.id)}
+                onClick={() => {
+                  validate.reset();
+                  setCheck({ roundId: cur.roundId, ...k });
+                }}
               >
                 {validating(cur.roundId, m.id) ? <Spinner /> : <CircleCheck strokeWidth={1.9} aria-hidden />}
                 Valider
@@ -677,6 +692,68 @@ function Active({ d }: { d: CircleData }) {
       </Sheet>
 
       {/* Rappel privé */}
+      <Sheet open={!!check} onClose={() => setCheck(null)} label="Valider un versement">
+        {check && (
+          <>
+            <h2 className="sheet-h">As-tu reçu l'argent de {nameOf(check.memberId)} ?</h2>
+            <dl className="receipt">
+              <div>
+                <dt>Membre</dt>
+                <dd>{nameOf(check.memberId)}</dd>
+              </div>
+              <div>
+                <dt>Montant attendu</dt>
+                <dd className="num">{fcfa(c.amount)}</dd>
+              </div>
+              {check.status === 'sent' && check.method ? (
+                <>
+                  <div>
+                    <dt>Moyen</dt>
+                    <dd>{METHOD_LABEL[check.method]}</dd>
+                  </div>
+                  {check.reference && (
+                    <div>
+                      <dt>Référence</dt>
+                      <dd className="num">{check.reference}</dd>
+                    </div>
+                  )}
+                  {check.sentAt && (
+                    <div>
+                      <dt>Reçu envoyé</dt>
+                      <dd>{dateTime(check.sentAt)}</dd>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div>
+                  <dt>Reçu</dt>
+                  <dd>Aucun reçu envoyé dans Pépite</dd>
+                </div>
+              )}
+            </dl>
+            <p className="sub m-0">
+              {check.status === 'sent' && check.method === 'mobile_money'
+                ? `Vérifie le SMS de Mixx by Yas ou Flooz sur ton téléphone : le montant${check.reference ? ' et la référence' : ''} doivent correspondre. `
+                : "Confirme seulement si l'argent est bien arrivé. "}
+              Tu ne pourras pas annuler une validation toi-même.
+            </p>
+            <FormError error={validate.error} />
+            <button
+              type="button"
+              className="btn"
+              disabled={validate.isPending}
+              onClick={() => doValidate(check.roundId, check.memberId, () => setCheck(null))}
+            >
+              {validate.isPending ? <Spinner /> : <CircleCheck strokeWidth={1.9} aria-hidden />}
+              Oui, j'ai reçu {fcfa(c.amount)}
+            </button>
+            <button type="button" className="btn ghost" onClick={() => setCheck(null)}>
+              Pas encore
+            </button>
+          </>
+        )}
+      </Sheet>
+
       <Sheet open={!!rem} onClose={() => setRem(null)} label="Envoyer un rappel">
         {rem && (
           <>

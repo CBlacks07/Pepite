@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 
 import { CalendarCheck, Coins, HandCoins, ShieldCheck, Ticket, Users } from '@/components/icons';
 import { duration, fcfa, initial, per } from '@/lib/format';
+import { nameKey } from '@/lib/names';
 import { currentUser } from '@/server/auth';
 import { cleanCode, getInvitePreview, type InvitePreview } from '@/server/invite';
 
@@ -140,6 +141,7 @@ export default async function Invite({ params }: Props) {
           circleName={p.name}
           userName={user?.displayName ?? null}
           closed={closed ? (full && p.status === 'forming' ? 'full' : 'started') : null}
+          takenKeys={p.members.map((m) => nameKey(m.name))}
         />
       </div>
       <p className="wrap sub invite-foot">

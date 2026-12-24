@@ -19,7 +19,7 @@ export const PATCH = route(async (request) => {
 
   if ('displayName' in body) {
     displayName = v.text(body.displayName, 'Prénom', { max: TEXT.displayNameMax });
-    await sql`update users set display_name = ${displayName} where id = ${user.id}`;
+    await sql`select set_display_name(${user.id}, ${displayName})`;
   }
   if ('whatsapp' in body) {
     const raw = typeof body.whatsapp === 'string' ? body.whatsapp.trim() : '';

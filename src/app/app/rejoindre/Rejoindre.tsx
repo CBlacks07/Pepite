@@ -5,9 +5,11 @@ import { useState, type FormEvent } from 'react';
 
 import { A } from '@/components/A';
 import { ChevronLeft, UserPlus } from '@/components/icons';
+import { RenameToJoin } from '@/components/RenameToJoin';
 import { useToast } from '@/components/Toast';
 import { FormError, Spinner } from '@/components/ui';
-import { useJoinCircle } from '@/lib/queries';
+import { ApiError } from '@/lib/api';
+import { useJoinCircle, useMe } from '@/lib/queries';
 import { CIRCLE } from '@/lib/rules';
 
 export function Rejoindre({ initialCode }: { initialCode: string }) {
@@ -15,6 +17,8 @@ export function Rejoindre({ initialCode }: { initialCode: string }) {
   const [code, setCode] = useState(initialCode.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6));
   const join = useJoinCircle();
   const toast = useToast();
+  const me = useMe();
+  const nameTaken = join.error instanceof ApiError && join.error.code === 'name_taken';
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -40,6 +44,18 @@ export function Rejoindre({ initialCode }: { initialCode: string }) {
           </p>
         </div>
       </div>
+      {nameTaken && me.data?.displayName ? (
+        <div className="card">
+          <RenameToJoin
+            currentName={me.data.displayName}
+            onJoin={async () => {
+              const r = await join.mutateAsync(code);
+              toast('Bienvenue dans le cercle.');
+              router.replace(`/app/cercle/${r.id}`);
+            }}
+          />
+        </div>
+      ) : (
       <form className="card" onSubmit={submit}>
         <label className="fl mt-0" htmlFor="code">
           Code d'invitation
@@ -63,6 +79,7 @@ export function Rejoindre({ initialCode }: { initialCode: string }) {
           </button>
         </div>
       </form>
+      )}
     </div>
   );
 }

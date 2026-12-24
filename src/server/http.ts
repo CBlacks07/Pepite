@@ -16,6 +16,7 @@ const DB_ERRORS: Record<string, [number, string]> = {
   invalid_code: [404, "Ce code d'invitation n'existe pas."],
   circle_started: [409, 'Ce cercle a déjà commencé.'],
   circle_full: [409, 'Ce cercle est complet.'],
+  name_taken: [409, "Ce prénom est déjà porté par un membre du cercle. Ajoute une précision pour qu'on vous distingue : l'initiale de ton nom, ton quartier, « Grand » ou « Petit »…"],
   not_found: [404, 'Introuvable.'],
   not_organizer: [403, "Seul l'organisateur peut lancer le tirage."],
   already_drawn: [409, "L'ordre a déjà été tiré."],
