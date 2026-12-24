@@ -2,7 +2,7 @@
 // - Fichiers statiques de Next.js (noms uniques par build) et icônes : cache d'abord.
 // - Pages de l'espace membre : réseau d'abord, dernière version vue si hors ligne.
 // - Jamais de cache pour l'API (montants toujours à jour) ni pour l'administration.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const STATIC_CACHE = `pepite-static-${VERSION}`;
 const PAGES_CACHE = `pepite-pages-${VERSION}`;
 
@@ -49,4 +49,41 @@ self.addEventListener('fetch', (event) => {
         .catch(async () => (await caches.match(request)) || (await caches.match('/app')) || Response.error()),
     );
   }
+});
+
+// Notifications (Web Push) : le serveur envoie { title, body, url, tag }.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Pépite', {
+      body: data.body || '',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/badge-96.png',
+      tag: data.tag,
+      renotify: !!data.tag,
+      lang: 'fr',
+      data: { url: data.url || '/app' },
+    }),
+  );
+});
+
+// Toucher la notification : revenir sur Pépite si elle est ouverte, sinon l'ouvrir, à la bonne page.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || '/app', self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (wins) => {
+      const win = wins.find((w) => new URL(w.url).origin === self.location.origin);
+      if (win) {
+        await win.focus();
+        return win.navigate(url).catch(() => self.clients.openWindow(url));
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
 });

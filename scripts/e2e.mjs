@@ -20,8 +20,8 @@ function ok(cond, label, extra) {
   console.log(`  ok     ${label}`);
 }
 
-async function call(path, { method, body, cookie, contentType } = {}) {
-  const headers = {};
+async function call(path, { method, body, cookie, contentType, headers: extra } = {}) {
+  const headers = { ...extra };
   if (cookie) headers.cookie = cookie;
   if (body !== undefined) headers['content-type'] = contentType ?? 'application/json';
   const res = await fetch(BASE + path, {
@@ -226,6 +226,26 @@ try {
   ok((await call(`/admin/membres/${komlan.id}`, { cookie: afi.cookie })).text.includes('Nouveau code de secours donné'), "visible dans l'historique de la fiche membre");
   ok((await call('/api/me', { method: 'PATCH', cookie: komlan.cookie, body: { ackRecoveryReset: true } })).status === 200 && (await call('/api/home', { cookie: komlan.cookie })).data.recoveryResetAt === null, "« C'est bien moi » : alerte retirée");
   komlan.code = reset.data.recoveryCode;
+
+  console.log('\nNotifications sur le téléphone');
+  const pushInfo = await call('/api/push', { cookie: komlan.cookie });
+  ok(pushInfo.status === 200 && typeof pushInfo.data.enabled === 'boolean', `état des notifications lisible (serveur : ${pushInfo.data?.enabled ? 'activées' : 'sans clés'})`);
+  ok((await call('/api/push')).status === 401, 'abonnement impossible sans connexion');
+  const keys = { p256dh: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM', auth: 'tBHItJI5svbpez7KI4CCXg' };
+  for (const bad of ['https://evil.example.com/push', 'http://fcm.googleapis.com/fcm/send/x', 'https://fcm.googleapis.com.evil.com/x', 'https://localhost:3000/api/admin']) {
+    ok((await call('/api/push', { cookie: komlan.cookie, body: { endpoint: bad, keys } })).status === 400, `adresse refusée : ${bad}`);
+  }
+  const endpoint = `https://fcm.googleapis.com/fcm/send/e2e-${Date.now()}`;
+  const subsOf = async (id) => (await sql`select count(*)::int as n from push_subscriptions where user_id = ${id}`)[0].n;
+  ok((await call('/api/push', { cookie: komlan.cookie, body: { endpoint, keys } })).status === 201 && (await subsOf(komlan.id)) === 1, 'appareil abonné (service Google)');
+  ok((await call('/api/push', { cookie: komlan.cookie, body: { endpoint, keys } })).status === 201 && (await subsOf(komlan.id)) === 1, 'même appareil : pas de doublon');
+  await call('/api/push', { method: 'DELETE', cookie: afi.cookie, body: { endpoint } });
+  ok((await subsOf(komlan.id)) === 1, "un autre compte ne peut pas désabonner l'appareil de Komlan");
+  ok((await call('/api/push', { method: 'DELETE', cookie: komlan.cookie, body: { endpoint } })).status === 200 && (await subsOf(komlan.id)) === 0, 'appareil désabonné');
+  ok((await call('/api/cron/daily')).status !== 200, 'rappels du matin : refusés sans le secret de Vercel');
+  ok((await call('/api/cron/daily', { headers: { authorization: 'Bearer faux' } })).status !== 200, 'rappels du matin : refusés avec un faux secret');
+  const claim = async () => (await sql`select claim_push(${komlan.id}, 'due-today', 'e2e') as c`)[0].c;
+  ok((await claim()) === true && (await claim()) === false, 'une notification du matin ne part jamais deux fois le même jour');
 
   console.log('\nDéconnexion');
   const out = await call('/api/auth/logout', { cookie: payer.cookie, body: {} });

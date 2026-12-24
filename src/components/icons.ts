@@ -23,6 +23,7 @@ export { default as Ban } from 'lucide-react/icons/ban';
 export { default as Banknote } from 'lucide-react/icons/banknote';
 export { default as Bell } from 'lucide-react/icons/bell';
 export { default as BellRing } from 'lucide-react/icons/bell-ring';
+export { default as BellOff } from 'lucide-react/icons/bell-off';
 export { default as CalendarCheck } from 'lucide-react/icons/calendar-check';
 export { default as CalendarClock } from 'lucide-react/icons/calendar-clock';
 export { default as CalendarDays } from 'lucide-react/icons/calendar-days';

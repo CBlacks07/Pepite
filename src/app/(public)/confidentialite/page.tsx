@@ -18,6 +18,11 @@ export default function Confidentialite() {
           rester connecté.
         </li>
         <li>Vos cercles, vos versements déclarés (moyen de paiement, référence, dates) et leurs validations.</li>
+        <li>
+          Si vous activez les notifications : l'adresse technique que votre navigateur fournit pour vous les envoyer
+          (service de Google, Apple, Mozilla ou Microsoft selon l'appareil). Elle est effacée quand vous les coupez ou
+          désinstallez l'application.
+        </li>
         <li>Les rappels envoyés et reçus, vos tickets et vos éventuels gains au Tirage du dimanche.</li>
         <li>
           Une empreinte de votre adresse IP (pas l'adresse elle-même) lors d'une inscription ou d'un code de secours

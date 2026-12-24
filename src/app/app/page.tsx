@@ -22,6 +22,7 @@ import {
   Users,
 } from '@/components/icons';
 import { InstallBanner } from '@/components/InstallBanner';
+import { PushPrompt } from '@/components/Push';
 import { RecoveryResetNotice } from '@/components/RecoveryResetNotice';
 import { TodoCard } from '@/components/TodoCard';
 import { Sheet } from '@/components/Sheet';
@@ -189,6 +190,7 @@ export default function Accueil() {
       </div>
 
       <InstallBanner />
+      <PushPrompt />
       {d.recoveryResetAt && <RecoveryResetNotice at={d.recoveryResetAt} />}
 
       <div className="grid-2">
