@@ -2347,6 +2347,64 @@ textarea.input {
   align-items: center;
   gap: 12px;
 }
+.passkey-login {
+  margin: 4px 0 18px;
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.or::before,
+.or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.passkey-offer {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 16px 0 4px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--screen);
+}
+.passkey-offer.done {
+  align-items: center;
+  color: var(--ok);
+}
+.passkey-offer.done span {
+  color: var(--ink);
+}
+.passkey-offer.done svg.lucide {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.passkey-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.passkey-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.passkey-list li > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
 .auth-wrap .card {
   padding: 24px;
 }

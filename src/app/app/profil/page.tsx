@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type CSSProperties } from 'react';
 
 import { BadgeCheck, CalendarCheck, Check, Copy, KeyRound, Lock, LogOut, UserPlus } from '@/components/icons';
+import { PasskeySettings } from '@/components/Passkey';
 import { PushSettings } from '@/components/Push';
 import { useToast } from '@/components/Toast';
 import { WhatsappForm } from '@/components/WhatsappForm';
@@ -244,6 +245,9 @@ export default function Profil() {
           <h2 className="section-h">Ton numéro WhatsApp</h2>
           <WhatsappForm initial={d.user.whatsapp} />
 
+          <h2 className="section-h">Connexion par empreinte</h2>
+          <PasskeySettings />
+
           <h2 className="section-h">Code de secours</h2>
           <div className="card">
             <div className="hstack">
@@ -251,10 +255,10 @@ export default function Profil() {
                 <KeyRound strokeWidth={1.9} aria-hidden />
               </span>
               <div>
-                <b>Pour retrouver ton compte sur un autre téléphone</b>
+                <b>Le dernier recours</b>
                 <div className="sub">
-                  Pour l'instant, il n'y a pas de connexion par SMS : ce code est la seule façon de te reconnecter.
-                  Un nouveau code remplace l'ancien.
+                  Sur un téléphone où l'empreinte n'est pas activée, ce code te permet de te reconnecter. Un nouveau
+                  code remplace l'ancien.
                 </div>
               </div>
             </div>

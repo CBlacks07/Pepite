@@ -17,6 +17,11 @@ export default function Confidentialite() {
           L'empreinte de votre code de secours (le code lui-même n'est jamais conservé ; en cas d'oubli, l'équipe Pépite peut en créer un nouveau après avoir vérifié votre identité, et cette opération est notée dans un journal) et un cookie de session pour
           rester connecté.
         </li>
+        <li>
+          Si vous activez la connexion par empreinte : une clé publique et le nom de l'appareil (par exemple
+          « Téléphone Android · Chrome »). Votre empreinte et votre visage ne quittent jamais votre téléphone ; Pépite
+          ne les reçoit pas. Vous pouvez retirer un appareil à tout moment depuis votre profil.
+        </li>
         <li>Vos cercles, vos versements déclarés (moyen de paiement, référence, dates) et leurs validations.</li>
         <li>
           Si vous activez les notifications : l'adresse technique que votre navigateur fournit pour vous les envoyer

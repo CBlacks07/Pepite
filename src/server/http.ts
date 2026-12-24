@@ -16,6 +16,8 @@ const DB_ERRORS: Record<string, [number, string]> = {
   invalid_code: [404, "Ce code d'invitation n'existe pas."],
   circle_started: [409, 'Ce cercle a déjà commencé.'],
   circle_full: [409, 'Ce cercle est complet.'],
+  too_many_passkeys: [409, "Tu as déjà 10 clés d'accès. Supprime-en une dans ton profil avant d'en ajouter une autre."],
+  passkey_taken: [409, "Cette clé d'accès appartient déjà à un autre compte."],
   name_taken: [409, "Ce prénom est déjà porté par un membre du cercle. Ajoute une précision pour qu'on vous distingue : l'initiale de ton nom, ton quartier, « Grand » ou « Petit »…"],
   not_found: [404, 'Introuvable.'],
   not_organizer: [403, "Seul l'organisateur peut lancer le tirage."],

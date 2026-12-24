@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
 import { ArrowRight, Copy, KeyRound, LogIn, MessageCircle, UserPlus } from '@/components/icons';
+import { PasskeyLogin, PasskeyOffer } from '@/components/Passkey';
 import { useToast } from '@/components/Toast';
 import { FormError, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -69,6 +70,7 @@ export function Connexion({ next, initialMode, invited }: { next: string; initia
           affiché ensuite. Tu pourras en générer un nouveau depuis ton profil.
         </p>
         <div className="recovery-code">{recovery}</div>
+        <PasskeyOffer />
         <div className="btn-row">
           <button type="button" className="btn" onClick={go}>
             <ArrowRight strokeWidth={1.9} aria-hidden />
@@ -136,6 +138,12 @@ export function Connexion({ next, initialMode, invited }: { next: string; initia
       ) : (
         <form onSubmit={recover}>
           <h2 className="sheet-h">Me reconnecter</h2>
+          <PasskeyLogin
+            onSignedIn={(user) => {
+              qc.setQueryData(['me'], user);
+              go();
+            }}
+          />
           <p className="sub m-0">
             Entre le code de secours affiché lors de ton inscription (8 lettres et chiffres).
           </p>

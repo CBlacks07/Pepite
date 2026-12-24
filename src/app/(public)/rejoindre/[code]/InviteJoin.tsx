@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
 import { ArrowRight, Copy, LogIn, UserPlus } from '@/components/icons';
+import { PasskeyOffer } from '@/components/Passkey';
 import { RenameToJoin } from '@/components/RenameToJoin';
 import { useToast } from '@/components/Toast';
 import { FormError, Spinner } from '@/components/ui';
@@ -86,6 +87,7 @@ export function InviteJoin({ code, circleId, circleName, userName, closed, taken
           téléphone, et il ne sera plus affiché.
         </p>
         <div className="recovery-code">{recovery}</div>
+        <PasskeyOffer />
         {error instanceof ApiError && error.code === 'name_taken' ? (
           // Prénom pris entre-temps par quelqu'un d'autre : une précision, puis le cercle.
           <RenameToJoin currentName={name} onJoin={enter} />

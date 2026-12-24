@@ -38,7 +38,7 @@ const FAQ = [
   },
   {
     q: 'Pourquoi je n’ai pas besoin de mon numéro de téléphone ?',
-    a: 'Pour le lancement, l’inscription se fait avec ton prénom. Garde bien ton code de secours (dans ton profil) : il permet de retrouver ton compte sur un autre téléphone.',
+    a: 'L’inscription se fait avec ton prénom. Ensuite, tu te reconnectes avec ton empreinte, ton visage ou le code de ton téléphone, sans rien taper. Garde quand même ton code de secours : il sert si l’empreinte n’est pas disponible, par exemple sur un autre téléphone.',
   },
   {
     q: 'Comment je reçois les rappels ?',

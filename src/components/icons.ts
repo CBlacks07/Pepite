@@ -66,3 +66,5 @@ export { default as UserRound } from 'lucide-react/icons/user-round';
 export { default as Users } from 'lucide-react/icons/users';
 export { default as Wallet } from 'lucide-react/icons/wallet';
 export { default as X } from 'lucide-react/icons/x';
+export { default as Fingerprint } from 'lucide-react/icons/fingerprint-pattern';
+export { default as Trash2 } from 'lucide-react/icons/trash-2';

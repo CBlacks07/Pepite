@@ -269,6 +269,22 @@ try {
   const claim = async () => (await sql`select claim_push(${komlan.id}, 'due-today', 'e2e') as c`)[0].c;
   ok((await claim()) === true && (await claim()) === false, 'une notification du matin ne part jamais deux fois le même jour');
 
+  console.log("\nConnexion par empreinte (les cérémonies elles-mêmes sont testées dans un vrai navigateur)");
+  {
+    const origin = { origin: BASE };
+    ok((await call('/api/auth/passkey/login/options', { body: {} })).status === 400, 'connexion refusée sans origine');
+    ok((await call('/api/auth/passkey/login/options', { body: {}, headers: { origin: 'https://evil.example' } })).status === 400, 'connexion refusée depuis un autre site');
+    const opts = await call('/api/auth/passkey/login/options', { body: {}, headers: origin });
+    ok(opts.status === 200 && typeof opts.data?.challenge === 'string' && opts.setCookie.some((c) => c.startsWith('pepite_wa=')), 'défi de connexion préparé');
+    ok((await call('/api/auth/passkey/login', { body: { response: { id: 'inconnue' } }, headers: origin })).status === 400, 'connexion refusée sans défi');
+    ok((await call('/api/auth/passkey/register/options', { body: {}, headers: origin })).status === 401, 'ajout de clé impossible sans connexion');
+    const reg = await call('/api/auth/passkey/register/options', { body: {}, cookie: komlan.cookie, headers: origin });
+    ok(reg.status === 200 && reg.data?.authenticatorSelection?.residentKey === 'required', "ajout de clé préparé pour un membre connecté");
+    const list = await call('/api/auth/passkey', { cookie: komlan.cookie });
+    ok(list.status === 200 && Array.isArray(list.data?.passkeys), 'liste des clés dans le profil');
+    ok((await call('/api/auth/passkey', { method: 'DELETE', body: { id: 'inconnue' }, cookie: komlan.cookie })).status === 404, "on ne retire pas une clé qui n'est pas à soi");
+  }
+
   console.log('\nDéconnexion');
   const out = await call('/api/auth/logout', { cookie: payer.cookie, body: {} });
   ok(out.status === 200 && out.setCookie.some((x) => /Max-Age=0/.test(x)), 'cookie effacé');

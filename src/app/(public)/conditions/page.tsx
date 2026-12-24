@@ -23,7 +23,8 @@ export default function Conditions() {
       <h2>3. Compte</h2>
       <p>
         L'inscription se fait avec un prénom. Un code de secours est affiché à l'inscription : il permet de retrouver
-        son compte sur un autre appareil. Chacun est responsable de garder ce code pour lui. Une personne ne doit avoir
+        son compte sur un autre appareil. On peut aussi activer la connexion par empreinte, visage ou code du téléphone.
+        Chacun est responsable de garder ce code pour lui. Une personne ne doit avoir
         qu'un seul compte.
       </p>
 
