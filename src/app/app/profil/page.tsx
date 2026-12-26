@@ -6,6 +6,7 @@ import { useState, type CSSProperties } from 'react';
 
 import { BadgeCheck, CalendarCheck, Check, Copy, KeyRound, Lock, LogOut, UserPlus } from '@/components/icons';
 import { DeviceLink } from '@/components/DeviceLink';
+import { IdentityCard } from '@/components/Identity';
 import { PasskeySettings } from '@/components/Passkey';
 import { PushSettings } from '@/components/Push';
 import { useToast } from '@/components/Toast';
@@ -239,6 +240,9 @@ export default function Profil() {
               ? `${d.stats.onTime} versement${d.stats.onTime > 1 ? 's' : ''} à l'heure sur ${d.stats.payments}.`
               : 'Aucun versement compté pour le moment.'}
           </p>
+
+          <h2 className="section-h">Identité</h2>
+          <IdentityCard />
 
           <h2 className="section-h">Notifications</h2>
           <PushSettings />

@@ -18,6 +18,7 @@ export type InvitePreview = {
   periodDays: number | null;
   size: number;
   status: 'forming' | 'active' | 'completed';
+  verifiedOnly: boolean;
   organizer: string;
   members: { id: string; name: string }[];
 };
@@ -31,7 +32,7 @@ export const getInvitePreview = cache(async (code: string): Promise<InvitePrevie
   if (!/^[A-Z0-9]{6}$/.test(code)) return null;
   const sql = db();
   const [c] = await sql`
-    select c.id, c.name, c.amount, c.frequency, c.period_days, c.size, c.status, o.display_name as organizer
+    select c.id, c.name, c.amount, c.frequency, c.period_days, c.size, c.status, c.verified_only, o.display_name as organizer
     from circles c join users o on o.id = c.created_by
     where c.invite_code = ${code}
   `;
@@ -51,6 +52,7 @@ export const getInvitePreview = cache(async (code: string): Promise<InvitePrevie
     periodDays: c.period_days,
     size: c.size,
     status: c.status,
+    verifiedOnly: c.verified_only,
     organizer: c.organizer ?? 'Un proche',
     members: members.map((m) => ({ id: m.id, name: m.name ?? '…' })),
   };

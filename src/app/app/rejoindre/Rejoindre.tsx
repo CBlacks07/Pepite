@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 
 import { A } from '@/components/A';
 import { ChevronLeft, UserPlus } from '@/components/icons';
+import { VerifyToJoin } from '@/components/Identity';
 import { RenameToJoin } from '@/components/RenameToJoin';
 import { useToast } from '@/components/Toast';
 import { FormError, Spinner } from '@/components/ui';
@@ -71,7 +72,11 @@ export function Rejoindre({ initialCode }: { initialCode: string }) {
           onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
           required
         />
-        <FormError error={join.error} />
+        {join.error instanceof ApiError && join.error.code === 'verified_only' ? (
+          <VerifyToJoin code={code} />
+        ) : (
+          <FormError error={join.error} />
+        )}
         <div>
           <button className="btn mt-16" disabled={join.isPending || code.length !== 6}>
             {join.isPending ? <Spinner /> : <UserPlus strokeWidth={1.9} aria-hidden />}

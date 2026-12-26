@@ -24,7 +24,9 @@ export default function Conditions() {
       <p>
         L'inscription se fait avec un prénom. Un code de secours est affiché à l'inscription : il permet de retrouver
         son compte sur un autre appareil. On peut aussi activer la connexion par empreinte, visage ou code du téléphone.
-        Chacun est responsable de garder ce code pour lui. En cas de perte de tout accès, l'organisateur du cercle (ou un
+        La vérification d'identité est facultative ; un organisateur peut réserver son cercle aux profils vérifiés. Le
+        membre s'engage à envoyer son propre portrait et sa propre pièce, en cours de validité ; toute fraude entraîne la
+        suspension du compte. Chacun est responsable de garder ce code pour lui. En cas de perte de tout accès, l'organisateur du cercle (ou un
         autre membre si c'est l'organisateur qui demande) peut confirmer l'identité du membre ; le compte est alors
         transféré après 24 h, et toutes les anciennes connexions sont fermées. Celui qui confirme s'engage à avoir
         vérifié l'identité de la personne de vive voix. Une personne ne doit avoir

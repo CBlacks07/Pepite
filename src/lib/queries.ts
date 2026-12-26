@@ -49,6 +49,7 @@ export function useCreateCircle() {
       size: number;
       newMembersLast: boolean;
       depositRequired: boolean;
+      verifiedOnly?: boolean;
     }) => api<{ id: string; inviteCode: string }>('/api/circles', { body }),
     onSuccess: refresh,
   });

@@ -2463,6 +2463,84 @@ textarea.input {
 .btn-row.center {
   justify-content: center;
 }
+.verified {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-left: 5px;
+  color: var(--brand);
+}
+.verified svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+.photo-slot {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1.5px dashed var(--line);
+  border-radius: var(--r-md);
+  background: var(--screen);
+  cursor: pointer;
+}
+.photo-slot.done {
+  border-style: solid;
+  border-color: var(--brand);
+}
+.photo-slot img,
+.photo-slot .ph {
+  width: 100%;
+  aspect-ratio: 1.58;
+  object-fit: cover;
+  border-radius: calc(var(--r-md) - 4px);
+  background: var(--card);
+}
+.photo-slot.portrait img,
+.photo-slot.portrait .ph {
+  aspect-ratio: 1;
+}
+.photo-slot .ph {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.photo-slot .ph svg.lucide {
+  width: 30px;
+  height: 30px;
+}
+.photo-slot .cap {
+  display: grid;
+  gap: 2px;
+}
+.id-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.id-photos figure {
+  align-content: start;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.id-photos img {
+  width: 100%;
+  max-height: 460px;
+  object-fit: contain;
+  border-radius: var(--r-md);
+  background: #000;
+  border: 1px solid var(--line);
+}
+.id-photos figcaption {
+  font-size: 13px;
+  color: var(--muted);
+}
 .auth-wrap .card {
   padding: 24px;
 }

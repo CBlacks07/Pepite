@@ -288,6 +288,39 @@ export function ResolveButtons({
   );
 }
 
+export function IdentityButtons({ checkId, name }: { checkId: string; name: string }) {
+  const { run, busy, error } = useAction();
+  const path = `/api/admin/identity/${checkId}`;
+  return (
+    <div className="actions-end">
+      <button
+        type="button"
+        className="btn"
+        disabled={busy}
+        onClick={() => run(path, { approve: true }, `Identité de ${name} vérifiée.`)}
+      >
+        {busy ? <Spinner /> : <UserCheck strokeWidth={1.9} aria-hidden />}
+        Valider : c'est la même personne
+      </button>
+      <ConfirmWithNote
+        title="Refuser la vérification"
+        text={`${name} verra ce motif et pourra recommencer. Les photos sont effacées dans tous les cas.`}
+        noteLabel="Motif (montré au membre)"
+        confirmLabel="Refuser"
+        danger
+        trigger={(open) => (
+          <button type="button" className="btn ghost danger" onClick={open} disabled={busy}>
+            <UserX strokeWidth={1.9} aria-hidden />
+            Refuser
+          </button>
+        )}
+        onConfirm={async (note) => !!(await run(path, { approve: false, reason: note }, 'Vérification refusée.'))}
+      />
+      <FormError error={error} />
+    </div>
+  );
+}
+
 export function DrawSponsorForm({ drawOn, sponsorName, sponsorContact }: { drawOn: string; sponsorName: string | null; sponsorContact: string | null }) {
   const { run, busy, error } = useAction();
   const [name, setName] = useState(sponsorName ?? '');

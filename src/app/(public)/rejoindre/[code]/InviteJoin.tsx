@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
 import { ArrowRight, Copy, LogIn, UserPlus } from '@/components/icons';
+import { VerifyToJoin } from '@/components/Identity';
 import { PasskeyOffer } from '@/components/Passkey';
 import { RenameToJoin } from '@/components/RenameToJoin';
 import { useToast } from '@/components/Toast';
@@ -24,9 +25,11 @@ type Props = {
   closed: 'full' | 'started' | null;
   /** Prénoms déjà dans le cercle (forme de comparaison) : deux membres ne portent pas le même. */
   takenKeys: string[];
+  /** Cercle réservé aux profils vérifiés. */
+  verifiedOnly: boolean;
 };
 
-export function InviteJoin({ code, circleId, circleName, userName, closed, takenKeys }: Props) {
+export function InviteJoin({ code, circleId, circleName, userName, closed, takenKeys, verifiedOnly }: Props) {
   const router = useRouter();
   const qc = useQueryClient();
   const toast = useToast();
@@ -91,6 +94,8 @@ export function InviteJoin({ code, circleId, circleName, userName, closed, taken
         {error instanceof ApiError && error.code === 'name_taken' ? (
           // Prénom pris entre-temps par quelqu'un d'autre : une précision, puis le cercle.
           <RenameToJoin currentName={name} onJoin={enter} />
+        ) : error instanceof ApiError && error.code === 'verified_only' ? (
+          <VerifyToJoin code={code} />
         ) : (
           <>
             {/* Compte créé mais adhésion refusée (cercle complété entre-temps) : on va à l'accueil. */}
@@ -131,7 +136,8 @@ export function InviteJoin({ code, circleId, circleName, userName, closed, taken
         ) : (
           <>
             <p className="sub m-0">Tu es connecté en tant que {userName}. Les membres verront ce prénom.</p>
-            <FormError error={error} />
+            {error instanceof ApiError && error.code === 'verified_only' ? <VerifyToJoin code={code} /> : <FormError error={error} />}
+            {!(error instanceof ApiError && error.code === 'verified_only') && (
             <div className="btn-row">
               <button
                 type="button"
@@ -153,6 +159,7 @@ export function InviteJoin({ code, circleId, circleName, userName, closed, taken
                 Rejoindre le cercle
               </button>
             </div>
+            )}
           </>
         )}
       </div>
@@ -195,6 +202,12 @@ export function InviteJoin({ code, circleId, circleName, userName, closed, taken
             par exemple : {nameHint(name)}.
           </span>
         </div>
+      )}
+      {verifiedOnly && (
+        <p className="sub m-t10">
+          Ce cercle est réservé aux profils vérifiés : après ton inscription, tu vérifieras ton identité (portrait et pièce),
+          puis tu entreras dans le cercle avec ce même lien.
+        </p>
       )}
       <FormError error={error} />
       <button className="btn mt-16" disabled={busy || !name.trim() || clash}>

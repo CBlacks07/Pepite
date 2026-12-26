@@ -28,6 +28,13 @@ export default function Confidentialite() {
           vérification, rien de votre compte. Si vous connectez un autre appareil avec un QR code, le nom de cet appareil
           est noté.
         </li>
+        <li>
+          Si vous choisissez de vérifier votre identité : un portrait et la photo de votre pièce (carte d'identité ou
+          permis recto verso, ou passeport). Les photos sont réduites et débarrassées de leurs métadonnées sur votre
+          téléphone, chiffrées avant d'être conservées, vues uniquement par l'équipe Pépite, puis effacées dès la
+          décision. Il ne reste ensuite que : identité vérifiée ou non, le type de pièce, la date et la personne de
+          l'équipe qui a vérifié. Les membres de vos cercles voient seulement une coche à côté de votre prénom.
+        </li>
         <li>Vos cercles, vos versements déclarés (moyen de paiement, référence, dates) et leurs validations.</li>
         <li>
           Si vous activez les notifications : l'adresse technique que votre navigateur fournit pour vous les envoyer

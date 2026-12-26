@@ -71,6 +71,7 @@ export type CircleData = {
     status: CircleStatus;
     newMembersLast: boolean;
     depositRequired: boolean;
+    verifiedOnly: boolean;
     inviteCode: string;
     drawSeed: string | null;
     drawnAt: string | null;
@@ -78,7 +79,14 @@ export type CircleData = {
     createdBy: string;
     isOrganizer: boolean;
   };
-  members: { id: string; name: string; role: 'organizer' | 'member'; position: number | null; isNew: boolean }[];
+  members: {
+    id: string;
+    name: string;
+    role: 'organizer' | 'member';
+    position: number | null;
+    isNew: boolean;
+    verified: boolean;
+  }[];
   rounds: { id: string; number: number; beneficiaryId: string; dueOn: string }[];
   current: {
     roundId: string;

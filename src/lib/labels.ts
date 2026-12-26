@@ -32,3 +32,5 @@ export const ADMIN_ACTION: Record<string, string> = {
   deliver_prize: 'Lot remis',
   reset_recovery: 'Nouveau code de secours donné',
 };
+
+export const DOC_LABEL = { id_card: "Carte d'identité", license: 'Permis de conduire', passport: 'Passeport' } as const;

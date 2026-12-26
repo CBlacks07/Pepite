@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-import { CalendarCheck, Coins, HandCoins, ShieldCheck, Ticket, Users } from '@/components/icons';
+import { BadgeCheck, CalendarCheck, Coins, HandCoins, ShieldCheck, Ticket, Users } from '@/components/icons';
 import { duration, fcfa, initial, per } from '@/lib/format';
 import { nameKey } from '@/lib/names';
 import { currentUser } from '@/server/auth';
@@ -117,6 +117,15 @@ export default async function Invite({ params }: Props) {
           </ul>
 
           <ul className="ilist invite-how">
+            {p.verifiedOnly && (
+              <li>
+                <BadgeCheck strokeWidth={1.9} aria-hidden />
+                <span>
+                  Cercle réservé aux profils vérifiés : chaque membre a montré son portrait et sa pièce d'identité à
+                  l'équipe Pépite.
+                </span>
+              </li>
+            )}
             <li>
               <ShieldCheck strokeWidth={1.9} aria-hidden />
               <span>
@@ -142,6 +151,7 @@ export default async function Invite({ params }: Props) {
           userName={user?.displayName ?? null}
           closed={closed ? (full && p.status === 'forming' ? 'full' : 'started') : null}
           takenKeys={p.members.map((m) => nameKey(m.name))}
+          verifiedOnly={p.verifiedOnly}
         />
       </div>
       <p className="wrap sub invite-foot">

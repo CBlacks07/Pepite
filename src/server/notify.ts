@@ -262,6 +262,51 @@ export function notifyDeviceLinked(userId: string, label: string) {
   ]);
 }
 
+const DOC_LABEL: Record<string, string> = { id_card: "carte d'identité", license: 'permis', passport: 'passeport' };
+
+/** Nouvelle identité à vérifier : les administrateurs sont prévenus. */
+export function notifyIdentitySubmitted(name: string) {
+  pushLater(async (): Promise<Out[]> => {
+    const admins = await db()`select id from users where is_admin and blocked_at is null`;
+    return [
+      {
+        to: admins.map((a) => a.id),
+        message: {
+          title: 'Identité à vérifier',
+          body: `${name} a envoyé son portrait et sa pièce d'identité.`,
+          url: '/admin/identites',
+          tag: 'identity-admin',
+        },
+      },
+    ];
+  });
+}
+
+/** Décision sur la vérification d'identité. */
+export function notifyIdentityDecided(userId: string, approved: boolean, reason: string | null) {
+  pushLater(async (): Promise<Out[]> => {
+    const [u] = await db()`select id_document from users where id = ${userId}`;
+    return [
+      {
+        to: [userId],
+        message: approved
+          ? {
+              title: 'Ton identité est vérifiée',
+              body: `Ta ${DOC_LABEL[u?.id_document] ?? 'pièce'} a été vérifiée : tu peux rejoindre les cercles réservés aux profils vérifiés.`,
+              url: '/app/profil',
+              tag: 'identity',
+            }
+          : {
+              title: "Vérification d'identité refusée",
+              body: `${reason ?? 'Les photos ne permettent pas de vérifier ton identité.'} Tu peux recommencer depuis ton profil.`,
+              url: '/app/identite',
+              tag: 'identity',
+            },
+      },
+    ];
+  });
+}
+
 /** Résultats du tirage du dimanche : les gagnants d'abord, puis les autres participants. */
 export function notifyDrawResults(drawOn: string) {
   pushLater(async (): Promise<Out[]> => {

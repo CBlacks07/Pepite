@@ -31,6 +31,7 @@ import {
   Check,
   Clock,
 } from '@/components/icons';
+import { CircleVerifiedSwitch, VerifiedMark } from '@/components/Identity';
 import { JarRing, type RingMember } from '@/components/JarRing';
 import { Sheet } from '@/components/Sheet';
 import { useToast } from '@/components/Toast';
@@ -215,6 +216,7 @@ function Forming({ d }: { d: CircleData }) {
             <div className="av mini">{initial(m.name)}</div>
             <div className="nm">
               {m.id === d.me ? `Toi (${m.name})` : m.name}
+              {m.verified && <VerifiedMark />}
               <small>{m.role === 'organizer' ? 'Organise le cercle' : m.isNew ? 'Nouveau sur Pépite' : 'Membre'}</small>
             </div>
           </li>
@@ -228,6 +230,11 @@ function Forming({ d }: { d: CircleData }) {
           </li>
         ))}
       </ul>
+      {c.isOrganizer && (
+        <div className="m-t14">
+          <CircleVerifiedSwitch circleId={c.id} on={c.verifiedOnly} />
+        </div>
+      )}
       <Rules d={d} />
       </div>
     </div>
@@ -595,6 +602,7 @@ function Active({ d }: { d: CircleData }) {
               <div className={`av mini${k?.status === 'paid' ? '' : ' soft'}`}>{initial(m.name)}</div>
               <div className="nm">
                 {m.id === d.me ? `Toi (${m.name})` : m.name}
+                {m.verified && <VerifiedMark />}
                 <small>
                   {when}
                   {detail}
@@ -871,6 +879,12 @@ function Rules({ d }: { d: CircleData }) {
           <li>
             <Shield strokeWidth={1.9} aria-hidden />
             <span>Caution d'un versement par membre, rendue à la fin du cercle.</span>
+          </li>
+        )}
+        {c.verifiedOnly && (
+          <li>
+            <BadgeCheck strokeWidth={1.9} aria-hidden />
+            <span>Réservé aux profils vérifiés : chaque nouveau membre a montré son portrait et sa pièce à Pépite.</span>
           </li>
         )}
         <li>

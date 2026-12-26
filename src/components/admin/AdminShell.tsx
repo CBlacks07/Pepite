@@ -4,12 +4,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { ArrowLeft, ChartColumn, Scale, Ticket, Users, UsersRound } from '../icons';
+import { ArrowLeft, BadgeCheck, ChartColumn, Scale, Ticket, Users, UsersRound } from '../icons';
 
 const NAV = [
   { href: '/admin', label: 'Statistiques', Icon: ChartColumn, match: (p: string) => p === '/admin' },
   { href: '/admin/membres', label: 'Membres', Icon: Users, match: (p: string) => p.startsWith('/admin/membres') },
   { href: '/admin/cercles', label: 'Cercles', Icon: UsersRound, match: (p: string) => p.startsWith('/admin/cercles') },
+  { href: '/admin/identites', label: 'Identités', Icon: BadgeCheck, match: (p: string) => p.startsWith('/admin/identites') },
   { href: '/admin/litiges', label: 'Litiges', Icon: Scale, match: (p: string) => p.startsWith('/admin/litiges') },
   { href: '/admin/tirage', label: 'Tirage du dimanche', Icon: Ticket, match: (p: string) => p.startsWith('/admin/tirage') },
 ];

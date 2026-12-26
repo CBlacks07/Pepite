@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
-import { CalendarDays, CirclePlus, Clock, HandCoins, Repeat, Shield, Timer, UserPlus } from '@/components/icons';
+import { BadgeCheck, CalendarDays, CirclePlus, Clock, HandCoins, Repeat, Shield, Timer, UserPlus } from '@/components/icons';
 import { NumberField } from '@/components/NumberField';
 import { useToast } from '@/components/Toast';
 import { FormError, Spinner, SwitchRow } from '@/components/ui';
@@ -34,6 +34,7 @@ export default function Creer() {
   const [size, setSize] = useState<number>(CIRCLE.sizeDefault);
   const [newLast, setNewLast] = useState(true);
   const [deposit, setDeposit] = useState(false);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
   const create = useCreateCircle();
   const toast = useToast();
 
@@ -42,7 +43,7 @@ export default function Creer() {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     create.mutate(
-      { name: name.trim(), amount, frequency, periodDays: days, size, newMembersLast: newLast, depositRequired: deposit },
+      { name: name.trim(), amount, frequency, periodDays: days, size, newMembersLast: newLast, depositRequired: deposit, verifiedOnly },
       {
         onSuccess: (r) => {
           toast('Cercle créé. Partage le code avec les membres.');
@@ -158,6 +159,14 @@ export default function Creer() {
               checked={deposit}
               onChange={setDeposit}
             />
+            <SwitchRow
+              id="f-verified"
+              icon={<BadgeCheck strokeWidth={1.9} aria-hidden />}
+              title="Profils vérifiés uniquement"
+              text="Seuls les invités qui ont vérifié leur identité (portrait et pièce) pourront entrer."
+              checked={verifiedOnly}
+              onChange={setVerifiedOnly}
+            />
           </div>
         </div>
 
@@ -172,6 +181,7 @@ export default function Creer() {
               reçoit <b className="num">{fcfa(amount * size)}</b> une fois. Personne ne perd ce qu'il a versé.
             </div>
             {deposit && <div className="sub">Caution de {fcfa(amount)} par membre, rendue à la fin.</div>}
+            {verifiedOnly && <div className="sub">Réservé aux profils vérifiés.</div>}
             {newLast && <div className="sub">Les nouveaux sans historique reçoivent en fin d'ordre.</div>}
           </div>
           <FormError error={create.error} />

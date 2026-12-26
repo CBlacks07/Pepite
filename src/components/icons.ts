@@ -69,3 +69,4 @@ export { default as X } from 'lucide-react/icons/x';
 export { default as Fingerprint } from 'lucide-react/icons/fingerprint-pattern';
 export { default as Trash2 } from 'lucide-react/icons/trash-2';
 export { default as QrCode } from 'lucide-react/icons/qr-code';
+export { default as Camera } from 'lucide-react/icons/camera';

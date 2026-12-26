@@ -14,14 +14,14 @@ export const GET = route(async (request, params) => {
   const [[circle], members, rounds, current, late, contribs, reminded] = await Promise.all([
     sql`
       select c.id, c.name, c.amount, c.currency, c.frequency, c.period_days, c.size, c.status,
-             c.new_members_last, c.deposit_required, c.invite_code, c.draw_seed, c.drawn_at,
+             c.new_members_last, c.deposit_required, c.verified_only, c.invite_code, c.draw_seed, c.drawn_at,
              c.starts_on::text as starts_on, c.created_by, c.created_at
       from circles c
       join circle_members m on m.circle_id = c.id and m.user_id = ${user.id}
       where c.id = ${id}
     `,
     sql`
-      select u.id, u.display_name as name, m.role, m.position, m.is_new
+      select u.id, u.display_name as name, m.role, m.position, m.is_new, u.id_verified_at is not null as verified
       from circle_members m join users u on u.id = m.user_id
       where m.circle_id = ${id}
       order by m.position nulls last, m.joined_at
@@ -80,6 +80,7 @@ export const GET = route(async (request, params) => {
       status: circle.status,
       newMembersLast: circle.new_members_last,
       depositRequired: circle.deposit_required,
+      verifiedOnly: circle.verified_only,
       inviteCode: circle.invite_code,
       drawSeed: circle.draw_seed,
       drawnAt: circle.drawn_at,
@@ -87,7 +88,14 @@ export const GET = route(async (request, params) => {
       createdBy: circle.created_by,
       isOrganizer: circle.created_by === user.id,
     },
-    members: members.map((m) => ({ id: m.id, name: m.name, role: m.role, position: m.position, isNew: m.is_new })),
+    members: members.map((m) => ({
+      id: m.id,
+      name: m.name,
+      role: m.role,
+      position: m.position,
+      isNew: m.is_new,
+      verified: m.verified,
+    })),
     rounds: rounds.map((r) => ({ id: r.id, number: r.number, beneficiaryId: r.beneficiary_id, dueOn: r.due_on })),
     current: cur
       ? {

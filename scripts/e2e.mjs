@@ -325,6 +325,40 @@ try {
     ok((await call('/api/link/status', { cookie: yao.cookie, body: { token: link.data.token } })).data?.claimed === true, "l'appareil d'origine voit la connexion");
   }
 
+  console.log("\nVérification d'identité et cercle réservé aux profils vérifiés");
+  {
+    // Fausse photo : en-tête JPEG et assez d'octets pour passer les contrôles de forme.
+    const jpeg = `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(8000, 7)]).toString('base64')}`;
+    const host = await signUp('Dela');
+    const guest = await signUp('Sena');
+    const boss = await signUp('Admin');
+    await sql`update users set is_admin = true where id = ${boss.id}`;
+    const vc = await call('/api/circles', { cookie: host.cookie, body: { name: 'E2E Vérifiés', amount: 5000, frequency: 'weekly', size: 3, newMembersLast: false, depositRequired: false, verifiedOnly: true } });
+    ok(vc.status === 201, 'cercle « profils vérifiés uniquement » créé');
+    ok((await call('/api/circles/join', { cookie: guest.cookie, body: { code: vc.data.inviteCode } })).data?.code === 'verified_only', 'profil non vérifié refusé à l\'entrée');
+    ok((await call('/api/identity', { cookie: guest.cookie, body: { document: 'id_card', portrait: jpeg, front: jpeg } })).status === 400, 'carte sans verso refusée');
+    ok((await call('/api/identity', { cookie: guest.cookie, body: { document: 'id_card', portrait: 'data:image/png;base64,AAAA', front: jpeg, back: jpeg } })).status === 400, 'fichier non JPEG refusé');
+    ok((await call('/api/identity', { cookie: guest.cookie, body: { document: 'id_card', portrait: jpeg, front: jpeg, back: jpeg } })).status === 201, 'portrait, recto et verso envoyés');
+    const [stored] = await sql`select count(*)::int as n, bool_and(left(f.data, 4) <> '/9j/') as encrypted from identity_files f join identity_checks k on k.id = f.check_id where k.user_id = ${guest.id}`;
+    ok(stored.n === 3 && stored.encrypted, 'photos gardées chiffrées');
+    ok((await call('/api/identity', { cookie: guest.cookie })).data?.pending?.document === 'id_card', 'le membre voit sa vérification en cours');
+    const [check] = await sql`select id from identity_checks where user_id = ${guest.id} and status = 'pending'`;
+    ok((await call(`/api/admin/identity/${check.id}`, { cookie: host.cookie, body: { approve: true } })).status === 403, 'un membre ne peut pas valider une identité');
+    ok((await call(`/api/admin/identity/${check.id}`, { cookie: boss.cookie, body: { approve: true } })).status === 200, "l'admin valide");
+    const [after] = await sql`select id_verified_at is not null as verified, (select count(*)::int from identity_files f join identity_checks k on k.id = f.check_id where k.user_id = ${guest.id}) as files from users where id = ${guest.id}`;
+    ok(after.verified && after.files === 0, 'profil vérifié, photos effacées');
+    ok((await call('/api/circles/join', { cookie: guest.cookie, body: { code: vc.data.inviteCode } })).status === 200, 'le profil vérifié entre dans le cercle');
+    const members = (await call(`/api/circles/${vc.data.id}`, { cookie: host.cookie })).data?.members ?? [];
+    ok(members.find((m) => m.id === guest.id)?.verified === true && vc.data && members.find((m) => m.id === host.id)?.verified === false, 'la coche « vérifié » suit chaque membre');
+    ok((await call(`/api/circles/${vc.data.id}/verified-only`, { cookie: guest.cookie, body: { on: false } })).status === 403, "seul l'organisateur change la règle");
+    ok((await call(`/api/circles/${vc.data.id}/verified-only`, { cookie: host.cookie, body: { on: false } })).status === 200, "l'organisateur rouvre le cercle à tous");
+    ok((await call('/api/identity', { cookie: boss.cookie, body: { document: 'passport', portrait: jpeg, front: jpeg } })).status === 201, 'passeport : pas de verso');
+    const [bc] = await sql`select id from identity_checks where user_id = ${boss.id} and status = 'pending'`;
+    ok((await call(`/api/admin/identity/${bc.id}`, { cookie: boss.cookie, body: { approve: false } })).status === 400, 'refus impossible sans motif');
+    ok((await call(`/api/admin/identity/${bc.id}`, { cookie: boss.cookie, body: { approve: false, reason: 'Photo floue, reprends-la.' } })).status === 200, 'refus avec motif');
+    ok((await call('/api/identity', { cookie: boss.cookie })).data?.lastRejection?.reason === 'Photo floue, reprends-la.', 'le membre voit le motif du refus');
+  }
+
   console.log('\nDéconnexion');
   const out = await call('/api/auth/logout', { cookie: payer.cookie, body: {} });
   ok(out.status === 200 && out.setCookie.some((x) => /Max-Age=0/.test(x)), 'cookie effacé');
