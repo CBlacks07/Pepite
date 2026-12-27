@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api, ApiError } from './api';
-import type { CircleData, Frequency, HomeData, Method, ProfileData, TicketsData, User } from './types';
+import type { CircleData, Frequency, HistoryData, HomeData, Method, ProfileData, TicketsData, User } from './types';
 
 const noRetryOn4xx = (count: number, err: unknown) =>
   !(err instanceof ApiError && err.status >= 400 && err.status < 500) && count < 2;
@@ -28,6 +28,9 @@ export const useCircle = (id: string) =>
 
 export const useTickets = () =>
   useQuery({ queryKey: ['tickets'], queryFn: () => api<TicketsData>('/api/tickets'), retry: noRetryOn4xx });
+
+export const useHistory = () =>
+  useQuery({ queryKey: ['history'], queryFn: () => api<HistoryData>('/api/history'), retry: noRetryOn4xx });
 
 export const useProfile = () =>
   useQuery({ queryKey: ['profile'], queryFn: () => api<ProfileData>('/api/profile'), retry: noRetryOn4xx });

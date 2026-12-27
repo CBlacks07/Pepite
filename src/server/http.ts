@@ -51,6 +51,9 @@ const DB_ERRORS: Record<string, [number, string]> = {
   draw_done: [409, 'Ce tirage a déjà eu lieu.'],
   draw_too_early: [409, `Le tirage ne peut pas avoir lieu avant ${drawWhen}.`],
   no_prizes: [409, "Ajoute au moins un lot avant de lancer le tirage."],
+  draw_has_tickets: [409, 'Des tickets et des lots sont en jeu : lance le tirage au lieu de le clore.'],
+  no_prizes_to_copy: [404, 'Aucun dimanche précédent avec des lots à reprendre.'],
+  not_sunday: [400, 'Le tirage a lieu un dimanche.'],
   max_tickets: [409, `Cette personne a déjà ${DRAW.maxTicketsPerPerson} tickets pour ce tirage.`],
 };
 

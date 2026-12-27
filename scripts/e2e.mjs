@@ -40,7 +40,7 @@ async function call(path, { method, body, cookie, contentType, headers: extra } 
 
 async function cleanup() {
   const like = PREFIX + '%';
-  await sql`delete from draws where draw_on = ${TEST_DRAW}`;
+  await sql`delete from draws where draw_on between '2000-01-01' and '2000-01-31'`;
   await sql`delete from circles where created_by in (select id from users where display_name like ${like})`;
   await sql`delete from users where display_name like ${like}`;
 }
@@ -196,6 +196,44 @@ try {
   ok((await call(`/api/admin/winners/${winners[0].id}/delivered`, { cookie: afi.cookie, body: {} })).status === 200, 'lot marqué comme remis');
   const actions = await sql`select count(*)::int as n from admin_actions where admin_id = ${afi.id}`;
   ok(actions[0].n >= 8, `${actions[0].n} actions inscrites au journal`);
+
+  console.log('\nGestion des tirages : clore, reporter, modifier, reprendre');
+  const PAST2 = '2000-01-09';
+  const PAST3 = '2000-01-16';
+  await call(`/api/admin/draws/${PAST2}/prizes`, { cookie: afi.cookie, body: { label: 'Bon d\'achat', value: 5000, quantity: 1 } });
+  const [pz] = await sql`select id from draw_prizes where draw_on = ${PAST2}`;
+  ok((await call(`/api/admin/prizes/${pz.id}`, { method: 'PATCH', cookie: komlan.cookie, body: { label: 'X', value: 1, quantity: 1 } })).status === 403, 'un membre ne peut pas modifier un lot');
+  ok((await call(`/api/admin/prizes/${pz.id}`, { method: 'PATCH', cookie: afi.cookie, body: { label: 'Bon d\'achat marché', value: 7500, quantity: 2 } })).status === 200, 'lot modifié');
+  ok((await sql`select value, quantity from draw_prizes where id = ${pz.id}`)[0].quantity === 2, 'nouvelle valeur et quantité enregistrées');
+  await sql`insert into draw_tickets (user_id, draw_on, number, source) values (${abla.id}, ${PAST2}, 10050, 'on_time')`;
+  const closeTickets = await call(`/api/admin/draws/${PAST2}/close`, { cookie: afi.cookie, body: { carry: false } });
+  ok(closeTickets.status === 409 && closeTickets.data?.code === 'draw_has_tickets', 'tickets et lots en jeu : clore refusé, il faut lancer le tirage');
+  await sql`delete from draw_tickets where draw_on = ${PAST2}`;
+  ok((await call(`/api/admin/draws/${PAST2}/close`, { cookie: afi.cookie, body: { carry: false } })).status === 200, 'sans ticket : tirage clos sans gagnant');
+  ok((await sql`select status from draws where draw_on = ${PAST2}`)[0].status === 'closed', 'statut « clos »');
+  ok((await call(`/api/admin/draws/${PAST2}/close`, { cookie: afi.cookie, body: { carry: false } })).status === 409, 'impossible de clore deux fois');
+  ok((await call(`/api/admin/prizes/${pz.id}`, { method: 'PATCH', cookie: afi.cookie, body: { label: 'Y', value: 1, quantity: 1 } })).status === 409, 'lot d\'un tirage clos : plus modifiable');
+  const copied = await call(`/api/admin/draws/${PAST3}/copy`, { cookie: afi.cookie, body: {} });
+  ok(copied.status === 200 && copied.data.copied === 1, 'lots repris du dimanche précédent');
+  ok((await sql`select label from draw_prizes where draw_on = ${PAST3}`)[0]?.label === 'Bon d\'achat marché', 'même lot recopié');
+  // Le report touche le vrai prochain dimanche : vérifié dans une transaction annulée.
+  try {
+    // Bloc DO : pas de paramètres possibles, l'identifiant (uuid de test) et la date sont écrits en clair.
+    if (!/^[0-9a-f-]{36}$/.test(afi.id)) throw new Error('identifiant inattendu');
+    await sql.query(`do $$
+      declare moved date; n int;
+      begin
+        moved := admin_close_draw('${afi.id}'::uuid, '${PAST3}'::date, true);
+        select count(*) into n from draw_prizes where draw_on = moved and label = 'Bon d''achat marché';
+        raise exception 'e2e-carry:%:%', moved = next_draw_on(), n;
+      end $$`);
+  } catch (e) {
+    ok(/e2e-carry:t:1/.test(e.message), `report des lots au prochain dimanche (vérifié puis annulé : ${e.message.split(':').slice(1).join(':')})`);
+  }
+  ok((await sql`select status from draws where draw_on = ${PAST3}`)[0].status === 'planned', 'rien n\'a changé après la vérification');
+  const hist = await call('/api/history', { cookie: abla.cookie });
+  ok(hist.status === 200 && Array.isArray(hist.data.paid) && Array.isArray(hist.data.wins), 'historique du membre lisible');
+  ok((await call('/api/history')).status === 401, 'historique refusé sans connexion');
 
   console.log('\nRythmes « chaque jour » et « tous les N jours »');
   const rhythmCircle = async (body) => {

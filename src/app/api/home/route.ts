@@ -65,7 +65,8 @@ export const GET = route(async (request) => {
              (select count(*)::int from circle_members m2 where m2.circle_id = c.id) as members,
              cur.number as current_number, cur.due_on::text as current_due,
              (cur.beneficiary_id = ${me}) as i_receive,
-             mine.status as my_status
+             mine.status as my_status, cur.id as current_round_id, ben.display_name as beneficiary,
+             (select count(*)::int from contributions k2 where k2.round_id = cur.id and k2.status = 'sent') as to_validate
       from circle_members m
       join circles c on c.id = m.circle_id
       left join lateral (
@@ -74,6 +75,7 @@ export const GET = route(async (request) => {
         limit 1
       ) cur on true
       left join contributions mine on mine.round_id = cur.id and mine.member_id = ${me}
+      left join users ben on ben.id = cur.beneficiary_id
       where m.user_id = ${me}
       order by (c.status = 'completed'), c.created_at desc
     `,
@@ -147,6 +149,9 @@ export const GET = route(async (request) => {
       currentDue: c.current_due,
       iReceive: c.i_receive,
       myStatus: c.my_status,
+      currentRoundId: c.current_round_id,
+      beneficiary: c.beneficiary,
+      toValidate: c.i_receive ? c.to_validate : 0,
     })),
     feed: feed.map((e) => ({
       kind: e.kind,

@@ -44,6 +44,10 @@ export type HomeData = {
     currentDue: string | null;
     iReceive: boolean | null;
     myStatus: ContribStatus | null;
+    currentRoundId: string | null;
+    beneficiary: string | null;
+    /** Reçus à valider, quand c'est mon tour de recevoir. */
+    toValidate: number;
   }[];
   feed: {
     kind: 'joined' | 'order_drawn' | 'contribution_sent' | 'contribution_validated';
@@ -120,7 +124,7 @@ export type TicketsData = {
   inPlay: number;
   max: number;
   tickets: { number: number; source: "on_time" | "loyalty" | "invite" | "free_entry"; detail: string | null; createdAt: string }[];
-  nextDue: { circle: string; dueOn: string } | null;
+  nextDue: { circle: string; dueOn: string; amount: number; beneficiary: string } | null;
   sponsor: string | null;
   prizes: { label: string; value: number; quantity: number }[];
   lastDraw: {
@@ -129,6 +133,8 @@ export type TicketsData = {
     winners: number;
     sponsor: string | null;
     myWins: { number: number; label: string; value: number; delivered: boolean }[];
+    seed: string | null;
+    results: { number: number; label: string; value: number; mine: boolean }[];
   } | null;
 };
 
@@ -141,4 +147,23 @@ export type ProfileData = {
   parts: { punctuality: number; seniority: number; completed: number };
   stats: { streak: number; completed: number; invited: number; payments: number; onTime: number };
   history: { year: number; months: MonthState[] }[];
+};
+
+export type HistoryData = {
+  paid: {
+    id: string;
+    circleId: string;
+    circle: string;
+    amount: number;
+    number: number;
+    dueOn: string;
+    beneficiary: string;
+    status: ContribStatus;
+    method: Method | null;
+    reference: string | null;
+    sentAt: string | null;
+    validatedAt: string | null;
+  }[];
+  received: { id: string; circleId: string; circle: string; number: number; dueOn: string; pot: number; collected: number; complete: boolean }[];
+  wins: { id: string; drawOn: string; number: number; label: string; value: number; delivered: boolean }[];
 };

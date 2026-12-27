@@ -4,7 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState, type CSSProperties } from 'react';
 
-import { BadgeCheck, CalendarCheck, Check, Copy, KeyRound, Lock, LogOut, UserPlus } from '@/components/icons';
+import { BadgeCheck, CalendarCheck, Check, ChevronRight, Copy, History, KeyRound, Lock, LogOut, UserPlus } from '@/components/icons';
+import { A } from '@/components/A';
 import { DeviceLink } from '@/components/DeviceLink';
 import { IdentityCard } from '@/components/Identity';
 import { PasskeySettings } from '@/components/Passkey';
@@ -240,6 +241,17 @@ export default function Profil() {
               ? `${d.stats.onTime} versement${d.stats.onTime > 1 ? 's' : ''} à l'heure sur ${d.stats.payments}.`
               : 'Aucun versement compté pour le moment.'}
           </p>
+
+          <A href="/app/historique" className="card link-card m-t14">
+            <span className="itile sm">
+              <History strokeWidth={1.9} aria-hidden />
+            </span>
+            <span className="grow">
+              <b>Mon historique</b>
+              <span className="sub">Versements, cagnottes reçues et lots gagnés, avec les références.</span>
+            </span>
+            <ChevronRight strokeWidth={1.9} aria-hidden />
+          </A>
 
           <h2 className="section-h">Identité</h2>
           <IdentityCard />

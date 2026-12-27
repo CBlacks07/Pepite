@@ -290,23 +290,72 @@ export async function listDisputes() {
   }));
 }
 
+export type DrawPrize = { id: string; label: string; value: number; quantity: number };
+export type DrawWinner = {
+  id: string;
+  drawOn: string;
+  userId: string;
+  name: string;
+  whatsapp: string | null;
+  number: number;
+  label: string;
+  value: number;
+  delivered: boolean;
+  deliveredAt: string | null;
+};
+export type DrawRow = {
+  drawOn: string;
+  sponsorName: string | null;
+  sponsorContact: string | null;
+  status: 'planned' | 'done' | 'closed';
+  seed: string | null;
+  tickets: number;
+  prizes: DrawPrize[];
+};
+
+const toPrize = (p: Record<string, unknown>): DrawPrize => ({
+  id: p.id as string,
+  label: p.label as string,
+  value: p.value as number,
+  quantity: p.quantity as number,
+});
+const toWinner = (w: Record<string, unknown>): DrawWinner => ({
+  id: w.id as string,
+  drawOn: w.draw_on as string,
+  userId: w.user_id as string,
+  name: w.name as string,
+  whatsapp: w.whatsapp as string | null,
+  number: w.number as number,
+  label: w.label as string,
+  value: w.value as number,
+  delivered: !!w.delivered_at,
+  deliveredAt: (w.delivered_at as Date | null)?.toISOString() ?? null,
+});
+
+/** Tirages : à traiter (passés non effectués), les 4 prochains dimanches, lots à remettre, historique. */
 export async function getDraws() {
   const sql = db();
-  const [[next], draws, prizes, winners] = await Promise.all([
+  const [[next], pending, upcoming, toDeliver, history] = await Promise.all([
+    sql`select next_draw_on()::text as draw_on`,
     sql`
-      select next_draw_on()::text as draw_on,
-             (select count(*)::int from draw_tickets where draw_on = next_draw_on()) as tickets
+      select d.draw_on::text as draw_on, d.sponsor_name, d.sponsor_contact, d.status, d.seed,
+             (select count(*)::int from draw_tickets t where t.draw_on = d.draw_on) as tickets,
+             coalesce((select json_agg(json_build_object('id', p.id, 'label', p.label, 'value', p.value, 'quantity', p.quantity)
+                         order by p.value desc, p.created_at)
+                       from draw_prizes p where p.draw_on = d.draw_on), '[]') as prizes
+      from draws d
+      where d.status = 'planned' and now() >= (d.draw_on + make_time(${DRAW.hour}, 0, 0)) at time zone ${TIMEZONE}
+      order by d.draw_on
     `,
     sql`
-      select d.draw_on::text as draw_on, d.sponsor_name, d.sponsor_contact, d.status, d.seed, d.tickets_count,
-             d.drawn_at,
-             (now() >= (d.draw_on + make_time(${DRAW.hour}, 0, 0)) at time zone ${TIMEZONE}) as due,
-             (select count(*)::int from draw_tickets t where t.draw_on = d.draw_on) as tickets
-      from draws d order by d.draw_on desc limit 12
-    `,
-    sql`
-      select id, draw_on::text as draw_on, label, value, quantity
-      from draw_prizes order by draw_on desc, value desc, created_at
+      select g.day::text as draw_on, d.sponsor_name, d.sponsor_contact, coalesce(d.status, 'planned') as status, d.seed,
+             (select count(*)::int from draw_tickets t where t.draw_on = g.day) as tickets,
+             coalesce((select json_agg(json_build_object('id', p.id, 'label', p.label, 'value', p.value, 'quantity', p.quantity)
+                         order by p.value desc, p.created_at)
+                       from draw_prizes p where p.draw_on = g.day), '[]') as prizes
+      from generate_series(0, 3) as i(n), lateral (select next_draw_on() + i.n * 7 as day) g
+      left join draws d on d.draw_on = g.day
+      order by g.day
     `,
     sql`
       select w.id, w.draw_on::text as draw_on, w.delivered_at, u.id as user_id, u.display_name as name, u.whatsapp,
@@ -315,38 +364,79 @@ export async function getDraws() {
       join users u on u.id = w.user_id
       join draw_tickets t on t.id = w.ticket_id
       join draw_prizes p on p.id = w.prize_id
-      where w.draw_on in (select draw_on from draws where status = 'done' order by draw_on desc limit 4)
-      order by w.draw_on desc, p.value desc, t.number
+      where w.delivered_at is null
+      order by w.draw_on, p.value desc, t.number
+    `,
+    sql`
+      select d.draw_on::text as draw_on, d.status, d.seed, d.sponsor_name, d.tickets_count,
+             (select count(*)::int from draw_winners w where w.draw_on = d.draw_on) as winners,
+             (select count(*)::int from draw_winners w where w.draw_on = d.draw_on and w.delivered_at is not null) as delivered,
+             (select coalesce(sum(p.value), 0)::bigint from draw_winners w join draw_prizes p on p.id = w.prize_id
+                where w.draw_on = d.draw_on) as total_value
+      from draws d where d.status in ('done', 'closed')
+      order by d.draw_on desc limit 52
     `,
   ]);
-  const byDraw = (list: Record<string, unknown>[], day: string) => list.filter((x) => x.draw_on === day);
+  const toRow = (d: Record<string, unknown>): DrawRow => ({
+    drawOn: d.draw_on as string,
+    sponsorName: d.sponsor_name as string | null,
+    sponsorContact: d.sponsor_contact as string | null,
+    status: d.status as DrawRow['status'],
+    seed: d.seed as string | null,
+    tickets: d.tickets as number,
+    prizes: (d.prizes as Record<string, unknown>[]).map(toPrize),
+  });
   return {
     nextDrawOn: next.draw_on as string,
-    nextTickets: next.tickets as number,
-    draws: draws.map((d) => ({
+    pending: pending.map(toRow),
+    upcoming: upcoming.map(toRow),
+    toDeliver: toDeliver.map(toWinner),
+    history: history.map((d) => ({
       drawOn: d.draw_on as string,
-      sponsorName: d.sponsor_name as string | null,
-      sponsorContact: d.sponsor_contact as string | null,
-      status: d.status as 'planned' | 'done',
+      status: d.status as 'done' | 'closed',
       seed: d.seed as string | null,
-      ticketsCount: (d.tickets_count as number | null) ?? (d.tickets as number),
-      due: d.due as boolean,
-      prizes: byDraw(prizes, d.draw_on as string).map((p) => ({
-        id: p.id as string,
-        label: p.label as string,
-        value: p.value as number,
-        quantity: p.quantity as number,
-      })),
-      winners: byDraw(winners, d.draw_on as string).map((w) => ({
-        id: w.id as string,
-        userId: w.user_id as string,
-        name: w.name as string,
-        whatsapp: w.whatsapp as string | null,
-        number: w.number as number,
-        label: w.label as string,
-        value: w.value as number,
-        delivered: !!w.delivered_at,
-      })),
+      sponsorName: d.sponsor_name as string | null,
+      tickets: (d.tickets_count as number | null) ?? 0,
+      winners: d.winners as number,
+      delivered: d.delivered as number,
+      totalValue: Number(d.total_value),
     })),
+  };
+}
+
+/** Un tirage passé : gagnants, lots, code de vérification. */
+export async function getDrawDetail(day: string) {
+  const sql = db();
+  const [[d], winners, prizes] = await Promise.all([
+    sql`
+      select d.draw_on::text as draw_on, d.status, d.seed, d.sponsor_name, d.sponsor_contact, d.tickets_count, d.drawn_at,
+             a.display_name as drawn_by
+      from draws d left join users a on a.id = d.drawn_by
+      where d.draw_on = ${day}
+    `,
+    sql`
+      select w.id, w.draw_on::text as draw_on, w.delivered_at, u.id as user_id, u.display_name as name, u.whatsapp,
+             t.number, p.label, p.value
+      from draw_winners w
+      join users u on u.id = w.user_id
+      join draw_tickets t on t.id = w.ticket_id
+      join draw_prizes p on p.id = w.prize_id
+      where w.draw_on = ${day}
+      order by p.value desc, t.number
+    `,
+    sql`select id, label, value, quantity from draw_prizes where draw_on = ${day} order by value desc, created_at`,
+  ]);
+  if (!d) return null;
+  return {
+    drawOn: d.draw_on as string,
+    status: d.status as 'planned' | 'done' | 'closed',
+    seed: d.seed as string | null,
+    sponsorName: d.sponsor_name as string | null,
+    sponsorContact: d.sponsor_contact as string | null,
+    tickets: (d.tickets_count as number | null) ?? 0,
+    drawnAt: (d.drawn_at as Date | null)?.toISOString() ?? null,
+    drawnBy: d.drawn_by as string | null,
+    winners: winners.map(toWinner),
+    prizes: prizes.map(toPrize),
   };
 }

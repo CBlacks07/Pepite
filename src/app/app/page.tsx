@@ -16,6 +16,7 @@ import {
   Clock,
   Dices,
   HandCoins,
+  History,
   Hourglass,
   PiggyBank,
   Receipt,
@@ -30,7 +31,7 @@ import { TodoCard } from '@/components/TodoCard';
 import { Sheet } from '@/components/Sheet';
 import { useToast } from '@/components/Toast';
 import { ErrorNotice, PageSkeleton, Track } from '@/components/ui';
-import { countdown, dateLong, dayOfMonth, fcfa, initial, num, per, relative } from '@/lib/format';
+import { countdown, dateLong, dateShort, dayOfMonth, fcfa, initial, num, per, relative } from '@/lib/format';
 import { useIsClient, useNow } from '@/lib/hooks';
 import { useHome, useMarkRemindersRead } from '@/lib/queries';
 import type { HomeData } from '@/lib/types';
@@ -93,6 +94,36 @@ function CirclePill({ c }: { c: CircleItem }) {
       Ta part : avant le {c.currentDue ? dayOfMonth(c.currentDue) : '?'}
     </span>
   );
+}
+
+/** Ce tour-ci, en une phrase : qui reçoit, et pour quand. */
+function turnLine(c: CircleItem): string | null {
+  if (c.status === 'forming') {
+    return c.members >= c.size ? "Complet : l'ordre des tours va être tiré." : `Encore ${c.size - c.members} place${c.size - c.members > 1 ? 's' : ''} avant le tirage de l'ordre.`;
+  }
+  if (c.status !== 'active' || !c.currentDue) return null;
+  const when = dateShort(c.currentDue);
+  if (c.iReceive) return `Tour ${c.currentNumber} · c'est toi qui reçois, le ${when}`;
+  return `Tour ${c.currentNumber} · ${c.beneficiary ?? 'un membre'} reçoit le ${when}`;
+}
+
+function CircleAction({ c }: { c: CircleItem }) {
+  if (c.status !== 'active' || !c.currentRoundId) return null;
+  if (c.iReceive && c.toValidate > 0)
+    return (
+      <A href={`/app/cercle/${c.id}#membres`} className="btn small">
+        <CircleCheck strokeWidth={1.9} aria-hidden />
+        Valider {c.toValidate > 1 ? `${c.toValidate} reçus` : 'le reçu'}
+      </A>
+    );
+  if (!c.iReceive && c.myStatus === 'due')
+    return (
+      <A href={`/app/cercle/${c.id}?payer=${c.currentRoundId}`} className="btn small">
+        <Receipt strokeWidth={1.9} aria-hidden />
+        J'ai payé ma part
+      </A>
+    );
+  return null;
 }
 
 function feedLine(e: FeedItem): { icon: ReactNode; text: ReactNode; gold?: boolean } {
@@ -191,14 +222,39 @@ export default function Accueil() {
         </div>
       </div>
 
-      <InstallBanner />
       <RecoveryInbox />
-      <PushPrompt />
       {d.recoveryResetAt && <RecoveryResetNotice at={d.recoveryResetAt} />}
 
       <div className="grid-2">
       <div className="col">
       <TodoCard items={d.todo} origin={origin} />
+      {d.todo.length === 0 && d.circles.some((c) => c.status === 'active') && (
+        <div className="all-good">
+          <CircleCheck strokeWidth={1.9} aria-hidden />
+          <span>
+            <b>Tout est à jour.</b> Aucun versement à faire ni à valider pour l'instant : Pépite te prévient dès que c'est ton
+            tour.
+          </span>
+        </div>
+      )}
+      {d.saved === 0 && d.nextTurn ? (
+        <div className="hero">
+          <HeroRings />
+          <div className="k">
+            <HandCoins strokeWidth={1.9} aria-hidden />
+            Ton prochain tour
+          </div>
+          <div className="big num">
+            <CountUp value={d.nextTurn.pot} format={num} /> <small>F&nbsp;CFA</small>
+          </div>
+          <div className="next">
+            <CalendarDays strokeWidth={1.9} aria-hidden />
+            <span>
+              À recevoir le <strong>{dateLong(d.nextTurn.dueOn)}</strong>, avec {d.nextTurn.circleName}.
+            </span>
+          </div>
+        </div>
+      ) : d.saved > 0 ? (
       <div className="hero">
         <HeroRings />
         <div className="k">
@@ -224,6 +280,7 @@ export default function Accueil() {
           </span>
         </div>
       </div>
+      ) : null}
 
       <A href="/app/tirage" className="tk mobile-only">
         <span className="count num">{d.tickets.count}</span>
@@ -256,31 +313,45 @@ export default function Accueil() {
             {d.circles.map((c) => {
               const done = c.status === 'completed' ? c.size : c.currentNumber ? c.currentNumber - 1 : 0;
               const cur = c.status === 'active' && c.currentNumber ? c.currentNumber - 1 : -1;
+              const line = turnLine(c);
               return (
-                <A key={c.id} href={`/app/cercle/${c.id}`} className="cc">
-                  <span className="row">
-                    <span className={`itile${c.status === 'forming' ? ' gold' : ''}`}>
-                      <Users strokeWidth={1.9} aria-hidden />
+                <div key={c.id} className="cc">
+                  <A href={`/app/cercle/${c.id}`} className="cc-link">
+                    <span className="row">
+                      <span className={`itile${c.status === 'forming' ? ' gold' : ''}`}>
+                        <Users strokeWidth={1.9} aria-hidden />
+                      </span>
+                      <span className="main">
+                        <span className="name">{c.name}</span>
+                        <span className="meta">{circleMeta(c)}</span>
+                      </span>
+                      <ChevronRight className="cc-go" strokeWidth={1.9} aria-hidden />
                     </span>
-                    <span className="main">
-                      <span className="name">{c.name}</span>
-                      <span className="meta">{circleMeta(c)}</span>
+                    <span className="foot2">
+                      <Track n={c.size} done={done} cur={cur} />
+                      <CirclePill c={c} />
                     </span>
-                  </span>
-                  <span className="foot2">
-                    <Track n={c.size} done={done} cur={cur} />
-                    <CirclePill c={c} />
-                  </span>
-                </A>
+                    {line && <span className="cc-turn">{line}</span>}
+                  </A>
+                  <CircleAction c={c} />
+                </div>
               );
             })}
           </div>
-          <A href="/app/rejoindre" className="linkbtn mobile-only mt-6">
-            <UserPlus strokeWidth={1.9} aria-hidden />
-            Rejoindre un cercle avec un code
-          </A>
+          <div className="link-row">
+            <A href="/app/historique" className="linkbtn">
+              <History strokeWidth={1.9} aria-hidden />
+              Mon historique
+            </A>
+            <A href="/app/rejoindre" className="linkbtn mobile-only">
+              <UserPlus strokeWidth={1.9} aria-hidden />
+              Rejoindre un cercle avec un code
+            </A>
+          </div>
         </>
       )}
+      <PushPrompt />
+      <InstallBanner />
       </div>
 
       <div className="col">

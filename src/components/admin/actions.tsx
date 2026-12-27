@@ -10,7 +10,7 @@ import { fcfa } from '@/lib/format';
 import { whatsappChatLink } from '@/lib/phone';
 import { DRAW, TEXT, maxTicketsText } from '@/lib/rules';
 
-import { CircleCheck, Copy, Gift, KeyRound, MessageCircle, Plus, RotateCw, ShieldAlert, Ticket, UserCheck, UserX, X } from '../icons';
+import { CalendarArrowUp, CircleCheck, CircleSlash, Copy, Gift, Pencil, KeyRound, MessageCircle, Plus, RotateCw, ShieldAlert, Ticket, UserCheck, UserX, X } from '../icons';
 import { Sheet } from '../Sheet';
 import { useToast } from '../Toast';
 import { FormError, Spinner } from '../ui';
@@ -334,16 +334,16 @@ export function DrawSponsorForm({ drawOn, sponsorName, sponsorContact }: { drawO
       }}
     >
       <div>
-        <label className="fl" htmlFor="sp-name">
+        <label className="fl" htmlFor={`sp-name-${drawOn}`}>
           Partenaire de la semaine
         </label>
-        <input id="sp-name" className="input" maxLength={DRAW.sponsorNameMax} value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom du partenaire" />
+        <input id={`sp-name-${drawOn}`} className="input" maxLength={DRAW.sponsorNameMax} value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom du partenaire" />
       </div>
       <div>
-        <label className="fl" htmlFor="sp-contact">
+        <label className="fl" htmlFor={`sp-contact-${drawOn}`}>
           Contact (interne)
         </label>
-        <input id="sp-contact" className="input" maxLength={DRAW.sponsorContactMax} value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Personne, téléphone" />
+        <input id={`sp-contact-${drawOn}`} className="input" maxLength={DRAW.sponsorContactMax} value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Personne, téléphone" />
       </div>
       <button className="btn" disabled={busy}>
         {busy ? <Spinner /> : null}
@@ -377,22 +377,22 @@ export function AddPrizeForm({ drawOn }: { drawOn: string }) {
       }}
     >
       <div>
-        <label className="fl" htmlFor="pz-label">
+        <label className="fl" htmlFor={`pz-label-${drawOn}`}>
           Lot
         </label>
-        <input id="pz-label" className="input" maxLength={DRAW.prizeLabelMax} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Crédit téléphone" required />
+        <input id={`pz-label-${drawOn}`} className="input" maxLength={DRAW.prizeLabelMax} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Crédit téléphone" required />
       </div>
       <div>
-        <label className="fl" htmlFor="pz-value">
+        <label className="fl" htmlFor={`pz-value-${drawOn}`}>
           Valeur (F CFA)
         </label>
-        <input id="pz-value" className="input" type="number" min={1} step={1} value={value} onChange={(e) => setValue(e.target.value)} placeholder="2000" required />
+        <input id={`pz-value-${drawOn}`} className="input" type="number" min={1} step={1} value={value} onChange={(e) => setValue(e.target.value)} placeholder="2000" required />
       </div>
       <div>
-        <label className="fl" htmlFor="pz-qty">
+        <label className="fl" htmlFor={`pz-qty-${drawOn}`}>
           Quantité
         </label>
-        <input id="pz-qty" className="input" type="number" min={1} max={1000} step={1} value={quantity} onChange={(e) => setQuantity(e.target.value)} required />
+        <input id={`pz-qty-${drawOn}`} className="input" type="number" min={1} max={1000} step={1} value={quantity} onChange={(e) => setQuantity(e.target.value)} required />
       </div>
       <button className="btn" disabled={busy}>
         {busy ? <Spinner /> : <Plus strokeWidth={1.9} aria-hidden />}
@@ -458,6 +458,135 @@ export function DeliveredButton({ winnerId }: { winnerId: string }) {
         Marquer remis
       </button>
       <FormError error={error} />
+    </>
+  );
+}
+
+/** Tirage passé qui n'a rien à tirer : le clore, en reportant ou non ses lots. */
+export function CloseDrawButtons({ drawOn, hasPrizes, nextLabel }: { drawOn: string; hasPrizes: boolean; nextLabel: string }) {
+  const { run, busy, error } = useAction();
+  const [confirm, setConfirm] = useState<null | boolean>(null);
+  return (
+    <div>
+      <div className="btn-row m-0">
+        {hasPrizes && (
+          <button type="button" className="btn" disabled={busy} onClick={() => setConfirm(true)}>
+            <CalendarArrowUp strokeWidth={1.9} aria-hidden />
+            Reporter les lots au {nextLabel}
+          </button>
+        )}
+        <button type="button" className="btn ghost" disabled={busy} onClick={() => setConfirm(false)}>
+          <CircleSlash strokeWidth={1.9} aria-hidden />
+          Clore sans gagnant
+        </button>
+      </div>
+      <FormError error={error} />
+      <Sheet open={confirm !== null} onClose={() => setConfirm(null)} label="Clore le tirage">
+        <h2 className="sheet-h">{confirm ? `Reporter les lots au ${nextLabel} ?` : 'Clore ce tirage sans gagnant ?'}</h2>
+        <p className="sub m-0">
+          {confirm
+            ? "Les lots et le partenaire passent au prochain dimanche. Ce tirage-ci est clos sans gagnant."
+            : hasPrizes
+              ? "Le tirage est clos sans gagnant et ses lots ne sont pas reportés. C'est définitif."
+              : "Le tirage est clos sans gagnant. C'est définitif."}
+        </p>
+        <div className="btn-row">
+          <button
+            type="button"
+            className="btn"
+            disabled={busy}
+            onClick={async () => {
+              const ok = await run(
+                `/api/admin/draws/${drawOn}/close`,
+                { carry: !!confirm },
+                confirm ? `Lots reportés au ${nextLabel}.` : 'Tirage clos.',
+              );
+              if (ok) setConfirm(null);
+            }}
+          >
+            {busy ? <Spinner /> : null}
+            {confirm ? 'Reporter les lots' : 'Clore le tirage'}
+          </button>
+          <button type="button" className="btn ghost" onClick={() => setConfirm(null)}>
+            Annuler
+          </button>
+        </div>
+      </Sheet>
+    </div>
+  );
+}
+
+/** Reprendre les lots du dernier dimanche qui en avait. */
+export function CopyPrizesButton({ drawOn }: { drawOn: string }) {
+  const { run, busy, error } = useAction();
+  return (
+    <>
+      <button type="button" className="btn ghost small" disabled={busy} onClick={() => run(`/api/admin/draws/${drawOn}/copy`, {}, 'Lots repris.')}>
+        {busy ? <Spinner /> : <Copy strokeWidth={1.9} aria-hidden />}
+        Reprendre les lots de la dernière fois
+      </button>
+      <FormError error={error} />
+    </>
+  );
+}
+
+/** Modifier un lot (fenêtre). */
+export function EditPrizeButton({ prize }: { prize: { id: string; label: string; value: number; quantity: number } }) {
+  const { run, busy, error, reset } = useAction();
+  const [open, setOpen] = useState(false);
+  const [label, setLabel] = useState(prize.label);
+  const [value, setValue] = useState(String(prize.value));
+  const [quantity, setQuantity] = useState(String(prize.quantity));
+  const id = `ep-${prize.id.slice(0, 8)}`;
+  return (
+    <>
+      <button
+        type="button"
+        className="linkbtn"
+        onClick={() => {
+          setLabel(prize.label);
+          setValue(String(prize.value));
+          setQuantity(String(prize.quantity));
+          reset();
+          setOpen(true);
+        }}
+      >
+        <Pencil strokeWidth={1.9} aria-hidden />
+        Modifier
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} label="Modifier le lot">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const ok = await run(`/api/admin/prizes/${prize.id}`, { label, value: Number(value), quantity: Number(quantity) }, 'Lot modifié.', 'PATCH');
+            if (ok) setOpen(false);
+          }}
+        >
+          <h2 className="sheet-h">Modifier le lot</h2>
+          <label className="fl" htmlFor={`${id}-l`}>
+            Lot
+          </label>
+          <input id={`${id}-l`} className="input" maxLength={DRAW.prizeLabelMax} value={label} onChange={(e) => setLabel(e.target.value)} required />
+          <label className="fl" htmlFor={`${id}-v`}>
+            Valeur (F CFA)
+          </label>
+          <input id={`${id}-v`} className="input" type="number" min={1} step={1} value={value} onChange={(e) => setValue(e.target.value)} required />
+          <label className="fl" htmlFor={`${id}-q`}>
+            Quantité
+          </label>
+          <input id={`${id}-q`} className="input" type="number" min={1} max={1000} step={1} value={quantity} onChange={(e) => setQuantity(e.target.value)} required />
+          <FormError error={error} />
+          <div className="btn-row">
+            <button className="btn" disabled={busy}>
+              {busy ? <Spinner /> : <CircleCheck strokeWidth={1.9} aria-hidden />}
+              Enregistrer
+            </button>
+            <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
+              Annuler
+            </button>
+          </div>
+        </form>
+      </Sheet>
     </>
   );
 }
