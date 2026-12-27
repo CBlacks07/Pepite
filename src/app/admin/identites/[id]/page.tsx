@@ -9,7 +9,6 @@ import { relative } from '@/lib/format';
 import { DOC_LABEL } from '@/lib/labels';
 import { requireAdminPage } from '@/server/admin';
 import { db } from '@/server/db';
-import { decryptPhoto } from '@/server/identity';
 
 export const metadata: Metadata = { title: 'Vérifier une identité' };
 
@@ -30,17 +29,12 @@ export default async function AdminIdentity({ params }: { params: Promise<{ id: 
     where k.id = ${id}
   `;
   if (!k) notFound();
-  const files = k.status === 'pending' ? await sql`select kind, iv, data from identity_files where check_id = ${id}` : [];
-  // Déchiffrées seulement ici, pour cet écran ; jamais écrites en clair nulle part.
-  const photos = await Promise.all(
-    ['portrait', 'front', 'back']
-      .map((kind) => files.find((f) => f.kind === kind))
-      .filter((f): f is NonNullable<typeof f> => !!f)
-      .map(async (f) => ({
-        kind: f.kind as string,
-        src: `data:image/jpeg;base64,${(await decryptPhoto(f.iv, f.data)).toString('base64')}`,
-      })),
-  );
+  // Seulement la liste des photos : chacune est déchiffrée à part par /api/admin/identity/…/photo/…,
+  // pour que la page s'affiche tout de suite au lieu de porter plusieurs Mo d'images.
+  const files = k.status === 'pending' ? await sql`select kind from identity_files where check_id = ${id}` : [];
+  const photos = ['portrait', 'front', 'back']
+    .filter((kind) => files.some((f) => f.kind === kind))
+    .map((kind) => ({ kind, src: `/api/admin/identity/${id}/photo/${kind}` }));
   const docLabel = DOC_LABEL[k.document as keyof typeof DOC_LABEL];
 
   return (
@@ -69,7 +63,7 @@ export default async function AdminIdentity({ params }: { params: Promise<{ id: 
           <div className="id-photos">
             {photos.map((p) => (
               <figure key={p.kind}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- image déchiffrée à la volée, jamais mise en cache */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- image déchiffrée à la demande, jamais mise en cache */}
                 <img src={p.src} alt={`${SLOT[p.kind]} de ${k.display_name}`} />
                 <figcaption>{p.kind === 'front' && k.document === 'passport' ? 'Page avec la photo' : SLOT[p.kind]}</figcaption>
               </figure>
