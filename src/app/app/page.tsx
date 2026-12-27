@@ -198,7 +198,7 @@ export default function Accueil() {
 
   return (
     <div className="view">
-      <div className="page-head">
+      <div className="page-head home-head">
         <div className="hello">
           <div className="av mobile-only">{initial(name)}</div>
           <div className="min-0">

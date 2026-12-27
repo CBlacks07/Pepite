@@ -222,14 +222,23 @@ function Forming({ d }: { d: CircleData }) {
             </div>
           </li>
         ))}
-        {Array.from({ length: c.size - d.members.length }, (_, i) => (
-          <li key={`empty-${i}`}>
+        {c.size - d.members.length > 3 ? (
+          <li>
             <div className="av mini soft">
               <UserPlus strokeWidth={1.9} aria-hidden />
             </div>
-            <div className="nm sub">Place libre</div>
+            <div className="nm sub">{c.size - d.members.length} places libres</div>
           </li>
-        ))}
+        ) : (
+          Array.from({ length: c.size - d.members.length }, (_, i) => (
+            <li key={`empty-${i}`}>
+              <div className="av mini soft">
+                <UserPlus strokeWidth={1.9} aria-hidden />
+              </div>
+              <div className="nm sub">Place libre</div>
+            </li>
+          ))
+        )}
       </ul>
       {c.isOrganizer && (
         <div className="m-t14">

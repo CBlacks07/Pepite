@@ -411,7 +411,15 @@ try {
     const guest = await signUp('Sena');
     const boss = await signUp('Admin');
     await sql`update users set is_admin = true where id = ${boss.id}`;
-    const vc = await call('/api/circles', { cookie: host.cookie, body: { name: 'E2E Vérifiés', amount: 5000, frequency: 'weekly', size: 3, newMembersLast: false, depositRequired: false, verifiedOnly: true } });
+    const vcBody = { name: 'E2E Vérifiés', amount: 5000, frequency: 'weekly', size: 3, newMembersLast: false, depositRequired: false, verifiedOnly: true };
+    const notYet = await call('/api/circles', { cookie: host.cookie, body: vcBody });
+    ok(notYet.status === 403 && notYet.data?.code === 'organizer_not_verified' && /ta propre identité/.test(notYet.data?.error ?? ''), 'organisateur non vérifié : cercle réservé refusé, avec un message clair');
+    const plain = await call('/api/circles', { cookie: host.cookie, body: { ...vcBody, name: 'E2E Ouvert', verifiedOnly: false } });
+    const turnOn = await call(`/api/circles/${plain.data.id}/verified-only`, { cookie: host.cookie, body: { on: true } });
+    ok(turnOn.status === 403 && turnOn.data?.code === 'organizer_not_verified', 'ni en activant l\'option plus tard');
+    await call(`/api/circles/${plain.data.id}`, { method: 'DELETE', cookie: host.cookie });
+    await sql`update users set id_verified_at = now(), id_document = 'passport' where id = ${host.id}`;
+    const vc = await call('/api/circles', { cookie: host.cookie, body: vcBody });
     ok(vc.status === 201, 'cercle « profils vérifiés uniquement » créé');
     ok((await call('/api/circles/join', { cookie: guest.cookie, body: { code: vc.data.inviteCode } })).data?.code === 'verified_only', 'profil non vérifié refusé à l\'entrée');
     ok((await call('/api/identity', { cookie: guest.cookie, body: { document: 'id_card', portrait: jpeg, front: jpeg } })).status === 400, 'carte sans verso refusée');
@@ -427,7 +435,7 @@ try {
     ok(after.verified && after.files === 0, 'profil vérifié, photos effacées');
     ok((await call('/api/circles/join', { cookie: guest.cookie, body: { code: vc.data.inviteCode } })).status === 200, 'le profil vérifié entre dans le cercle');
     const members = (await call(`/api/circles/${vc.data.id}`, { cookie: host.cookie })).data?.members ?? [];
-    ok(members.find((m) => m.id === guest.id)?.verified === true && vc.data && members.find((m) => m.id === host.id)?.verified === false, 'la coche « vérifié » suit chaque membre');
+    ok(members.find((m) => m.id === guest.id)?.verified === true && vc.data && members.find((m) => m.id === host.id)?.verified === true, 'la coche « vérifié » suit chaque membre');
     ok((await call(`/api/circles/${vc.data.id}/verified-only`, { cookie: guest.cookie, body: { on: false } })).status === 403, "seul l'organisateur change la règle");
     ok((await call(`/api/circles/${vc.data.id}/verified-only`, { cookie: host.cookie, body: { on: false } })).status === 200, "l'organisateur rouvre le cercle à tous");
     ok((await call('/api/identity', { cookie: boss.cookie, body: { document: 'passport', portrait: jpeg, front: jpeg } })).status === 201, 'passeport : pas de verso');

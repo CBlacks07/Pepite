@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 import { ArrowLeft, BadgeCheck, ChartColumn, KeyRound, Scale, Ticket, Users, UsersRound } from '../icons';
 
@@ -18,6 +18,12 @@ const NAV = [
 
 export function AdminShell({ name, children }: { name: string; children: ReactNode }) {
   const pathname = usePathname();
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav && active) nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+  }, [pathname]);
   const links = NAV.map(({ href, label, Icon, match }) => (
     <Link key={href} href={href} className="nav-item" aria-current={match(pathname) ? 'page' : undefined}>
       <Icon strokeWidth={1.9} aria-hidden />
@@ -47,7 +53,7 @@ export function AdminShell({ name, children }: { name: string; children: ReactNo
           </div>
         </div>
       </aside>
-      <nav className="topnav" aria-label="Administration">
+      <nav className="topnav" aria-label="Administration" ref={navRef}>
         {links}
         <Link href="/app" className="nav-item">
           <ArrowLeft strokeWidth={1.9} aria-hidden />

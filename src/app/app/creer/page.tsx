@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
 import { BadgeCheck, CalendarDays, CirclePlus, Clock, HandCoins, Repeat, Shield, Timer, UserPlus } from '@/components/icons';
+import { OrganizerMustVerify, useIdentity } from '@/components/Identity';
 import { NumberField } from '@/components/NumberField';
 import { useToast } from '@/components/Toast';
 import { FormError, Spinner, SwitchRow } from '@/components/ui';
@@ -35,6 +36,8 @@ export default function Creer() {
   const [newLast, setNewLast] = useState(true);
   const [deposit, setDeposit] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [verifyBlocked, setVerifyBlocked] = useState(false);
+  const identity = useIdentity();
   const create = useCreateCircle();
   const toast = useToast();
 
@@ -165,8 +168,16 @@ export default function Creer() {
               title="Profils vérifiés uniquement"
               text="Seuls les invités qui ont vérifié leur identité (portrait et pièce) pourront entrer."
               checked={verifiedOnly}
-              onChange={setVerifiedOnly}
+              onChange={(v) => {
+                if (v && !identity.data?.verifiedAt) {
+                  setVerifyBlocked(true);
+                  return;
+                }
+                setVerifyBlocked(false);
+                setVerifiedOnly(v);
+              }}
             />
+            {verifyBlocked && <OrganizerMustVerify then="/app/creer" />}
           </div>
         </div>
 

@@ -99,7 +99,7 @@ export default function Identite() {
         {then && (
           <A className="btn" href={then}>
             <ArrowRight strokeWidth={1.9} aria-hidden />
-            Rejoindre le cercle
+            {then.startsWith('/rejoindre/') ? 'Rejoindre le cercle' : 'Continuer'}
           </A>
         )}
       </div>
@@ -118,7 +118,11 @@ export default function Identite() {
             <b>L'équipe Pépite vérifie tes photos</b>
             <div className="sub">
               Réponse sous 48 h, par notification. Les photos sont effacées dès la décision.
-              {then ? ' Ensuite, reviens sur le lien du cercle pour y entrer.' : ''}
+              {then?.startsWith('/rejoindre/')
+                ? ' Ensuite, reviens sur le lien du cercle pour y entrer.'
+                : then
+                  ? " Ensuite, tu pourras réserver ton cercle aux profils vérifiés."
+                  : ''}
             </div>
           </div>
         </div>

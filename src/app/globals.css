@@ -3527,3 +3527,79 @@ svg.lucide.icon-sm {
   color: var(--gold-deep);
   font-weight: 600;
 }
+
+/* ---------- Téléphone : rien ne déborde ---------- */
+/* Un mot trop long (référence de paiement, nom de cercle) passe à la ligne au lieu de sortir du cadre. */
+.card,
+.notice,
+.sheet,
+.todo-item,
+.cc,
+.all-good,
+.sw-row,
+.hist-main,
+.feed li {
+  overflow-wrap: anywhere;
+}
+.kpi .value {
+  overflow-wrap: anywhere;
+}
+.home-head .hello {
+  flex: 1;
+}
+@media (max-width: 959px) {
+  .page-head.home-head {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .home-head .actions {
+    flex: none;
+  }
+  .topnav {
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+  }
+  .topnav::-webkit-scrollbar {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  /* Les boutons gardent la largeur de leur texte, mais un texte long passe à la ligne. */
+  .btn {
+    white-space: normal;
+    text-align: left;
+  }
+  .kpi .value {
+    font-size: clamp(20px, 6.4vw, 28px);
+  }
+  .table th,
+  .table td {
+    min-width: 92px;
+  }
+  .table td:first-child,
+  .table th:first-child {
+    min-width: 140px;
+  }
+  .pill {
+    white-space: normal;
+  }
+}
+
+.col,
+.card {
+  min-width: 0;
+}
+.wheelbox {
+  width: min(290px, 100%);
+  overflow: clip;
+  overflow-clip-margin: 24px;
+}
+
+@media (max-width: 400px) {
+  .hero .big {
+    font-size: clamp(34px, 11vw, 48px);
+  }
+  .home-head .h-app {
+    font-size: 22px;
+  }
+}

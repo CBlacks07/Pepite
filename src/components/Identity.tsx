@@ -108,12 +108,42 @@ export function VerifyToJoin({ code }: { code: string }) {
   );
 }
 
+/**
+ * L'organisateur veut réserver son cercle aux profils vérifiés sans l'être lui-même :
+ * message clair, et le chemin pour se vérifier puis revenir.
+ */
+export function OrganizerMustVerify({ then }: { then: string }) {
+  const q = useIdentity();
+  const pending = !!q.data?.pending;
+  return (
+    <div className="notice m-t10" role="alert">
+      <ShieldCheck strokeWidth={1.9} aria-hidden />
+      <div>
+        <b>{pending ? 'Ta vérification est en cours' : "D'abord, vérifie ta propre identité"}</b>
+        <div className="sub">
+          {pending
+            ? "Pour réserver un cercle aux profils vérifiés, l'organisateur doit l'être aussi. L'équipe Pépite répond sous 48 h : tu pourras activer l'option dès que c'est validé."
+            : "Pour réserver un cercle aux profils vérifiés, l'organisateur doit l'être aussi. Envoie ton portrait et ta pièce : dès que l'équipe Pépite a validé, tu pourras activer l'option."}
+        </div>
+        {!pending && (
+          <A className="btn small m-t10" href={`/app/identite?then=${encodeURIComponent(then)}`}>
+            <ShieldCheck strokeWidth={1.9} aria-hidden />
+            Vérifier mon identité
+          </A>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** Cercle en formation : l'organisateur réserve le cercle aux profils vérifiés. */
 export function CircleVerifiedSwitch({ circleId, on }: { circleId: string; on: boolean }) {
   const qc = useQueryClient();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [blocked, setBlocked] = useState(false);
+  const identity = useIdentity();
   return (
     <>
       <SwitchRow
@@ -124,6 +154,11 @@ export function CircleVerifiedSwitch({ circleId, on }: { circleId: string; on: b
         checked={on}
         onChange={async (next) => {
           if (busy) return;
+          if (next && !identity.data?.verifiedAt) {
+            setBlocked(true);
+            return;
+          }
+          setBlocked(false);
           setBusy(true);
           setError(null);
           try {
@@ -137,6 +172,7 @@ export function CircleVerifiedSwitch({ circleId, on }: { circleId: string; on: b
           }
         }}
       />
+      {blocked && <OrganizerMustVerify then={`/app/cercle/${circleId}`} />}
       <FormError error={error} />
     </>
   );

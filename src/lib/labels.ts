@@ -19,6 +19,12 @@ export const TICKET_SOURCE: Record<string, string> = {
 };
 
 export const ADMIN_ACTION: Record<string, string> = {
+  close_draw: 'Tirage clos',
+  update_prize: 'Lot modifié',
+  copy_prizes: 'Lots repris',
+  identity_approve: 'Identité vérifiée',
+  identity_reject: 'Identité refusée',
+  set_admin_password: 'Accès admin modifié',
   block: 'Compte suspendu',
   unblock: 'Compte rétabli',
   free_ticket: 'Ticket gratuit accordé',
