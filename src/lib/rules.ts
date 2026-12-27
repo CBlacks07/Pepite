@@ -28,6 +28,8 @@ export const CIRCLE = {
   /** Rythme « tous les N jours ». */
   periodDaysMin: 2,
   periodDaysMax: 90,
+  /** Cercles en cours (en formation ou démarrés) qu'un même organisateur peut mener. Aussi en base (016). */
+  maxRunning: 3,
   periodDaysDefault: 3,
   inviteCodeLength: 6,
 } as const;
@@ -74,4 +76,6 @@ export const RATE_LIMITS = {
   recoverFailures: { max: 10, windowSeconds: 15 * 60 },
   /** Demandes de récupération par le cercle. */
   recoveryRequests: { max: 5, windowSeconds: 60 * 60 },
+  /** Mots de passe admin faux. */
+  adminLoginFailures: { max: 8, windowSeconds: 15 * 60 },
 } as const;

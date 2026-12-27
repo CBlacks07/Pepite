@@ -652,6 +652,18 @@ svg.lucide {
   color: var(--gold-deep);
   margin-top: 2px;
 }
+.notice.ok {
+  background: var(--brand-soft);
+  margin-bottom: 6px;
+}
+.notice.ok svg.lucide {
+  color: var(--brand);
+}
+.auth-narrow {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 72px 0;
+}
 .notice.error {
   background: var(--late-soft);
   color: var(--ink);

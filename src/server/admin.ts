@@ -11,7 +11,7 @@ import { DRAW, STALE_RECEIPT_DAYS, TIMEZONE } from '@/lib/rules';
 /** À appeler en tête de chaque page d'admin : 404 pour qui n'est pas admin. */
 export async function requireAdminPage(next = '/admin'): Promise<SessionUser> {
   const user = await currentUser();
-  if (!user) redirect(`/connexion?next=${encodeURIComponent(next)}`);
+  if (!user) redirect(`/connexion/admin?next=${encodeURIComponent(next)}`);
   if (!user.isAdmin) notFound();
   return user;
 }

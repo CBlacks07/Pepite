@@ -31,6 +31,7 @@ import {
   Check,
   Clock,
 } from '@/components/icons';
+import { DeleteCircle } from '@/components/DeleteCircle';
 import { CircleVerifiedSwitch, VerifiedMark } from '@/components/Identity';
 import { JarRing, type RingMember } from '@/components/JarRing';
 import { Sheet } from '@/components/Sheet';
@@ -236,6 +237,7 @@ function Forming({ d }: { d: CircleData }) {
         </div>
       )}
       <Rules d={d} />
+      {c.isOrganizer && <DeleteCircle circleId={c.id} name={c.name} others={d.members.length - 1} />}
       </div>
     </div>
   );

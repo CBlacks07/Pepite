@@ -167,7 +167,9 @@ try {
   ok((await call('/api/me', { cookie: abla.cookie })).status === 401, 'sa session est fermée');
   ok((await call('/api/auth/recover', { body: { code: abla.code } })).status === 403, 'reconnexion refusée tant que le compte est suspendu');
   ok((await call(`/api/admin/users/${abla.id}/block`, { cookie: afi.cookie, body: { blocked: false } })).status === 200, 'Abla rétablie');
-  ok((await call('/api/auth/recover', { body: { code: abla.code } })).status === 200, 'Abla peut se reconnecter');
+  const ablaBack = await call('/api/auth/recover', { body: { code: abla.code } });
+  ok(ablaBack.status === 200, 'Abla peut se reconnecter');
+  abla.cookie = sessionOf(ablaBack);
 
   // Participation gratuite.
   const free = await call(`/api/admin/users/${komlan.id}/ticket`, { cookie: afi.cookie, body: { note: 'Demande par message' } });
@@ -201,13 +203,13 @@ try {
     if (r.status !== 201) return r;
     for (const u of [afi, abla]) await call('/api/circles/join', { cookie: u.cookie, body: { code: r.data.inviteCode } });
     await call(`/api/circles/${r.data.id}/draw`, { cookie: komlan.cookie, body: { startsOn: plusDays(1) } });
-    return { status: 201, rounds: (await call(`/api/circles/${r.data.id}`, { cookie: komlan.cookie })).data.rounds };
+    return { status: 201, id: r.data.id, rounds: (await call(`/api/circles/${r.data.id}`, { cookie: komlan.cookie })).data.rounds };
   };
   const gaps = (rounds) => rounds.slice(1).map((r, i) => (Date.parse(r.dueOn) - Date.parse(rounds[i].dueOn)) / 864e5);
   const daily = await rhythmCircle({ frequency: 'daily' });
-  ok(daily.status === 201 && gaps(daily.rounds).every((g) => g === 1), 'cercle « chaque jour » : un tour par jour, 500 F CFA accepté');
+  ok(daily.status === 201 && daily.rounds.length === 3 && gaps(daily.rounds).every((g) => g === 1), 'cercle « chaque jour » : un tour par jour, 500 F CFA accepté');
   const every3 = await rhythmCircle({ frequency: 'days', periodDays: 3 });
-  ok(every3.status === 201 && gaps(every3.rounds).every((g) => g === 3), 'cercle « tous les 3 jours » : tours espacés de 3 jours');
+  ok(every3.status === 201 && every3.rounds.length === 3 && gaps(every3.rounds).every((g) => g === 3), 'cercle « tous les 3 jours » : tours espacés de 3 jours');
   ok((await call('/api/circles', { cookie: komlan.cookie, body: { name: 'X', amount: 500, size: 3, frequency: 'days', newMembersLast: false, depositRequired: false } })).status === 400, 'tous les N jours sans nombre de jours : refusé');
   ok((await call('/api/circles', { cookie: komlan.cookie, body: { name: 'X', amount: 500, size: 3, frequency: 'days', periodDays: 1, newMembersLast: false, depositRequired: false } })).status === 400, 'tous les 1 jour : refusé (utiliser « chaque jour »)');
 
@@ -248,6 +250,44 @@ try {
   ok((await call('/api/circles/join', { cookie: twinCookie, body: { code: homo.data.inviteCode } })).status === 200, 'puis entrée acceptée');
   const back2 = await call('/api/me', { method: 'PATCH', cookie: twinCookie, body: { displayName: `${PREFIX}komlan` } });
   ok(back2.status === 409 && back2.data?.code === 'name_taken', 'impossible ensuite de reprendre le prénom de Komlan dans le profil');
+
+  console.log('\nConnexion admin par email et mot de passe');
+  const adminEmail = `e2e-${Date.now()}@pepite.test`;
+  const adminPass = 'une phrase de test assez longue';
+  ok((await call('/api/admin/credentials', { cookie: komlan.cookie, body: { email: adminEmail, password: adminPass } })).status === 403, "un membre ne peut pas se créer d'accès admin");
+  ok((await call('/api/admin/credentials', { cookie: afi.cookie, body: { email: adminEmail, password: 'court' } })).status === 400, 'mot de passe trop court refusé');
+  ok((await call('/api/admin/credentials', { cookie: afi.cookie, body: { email: adminEmail, password: adminPass } })).status === 200, "Afi (admin) choisit son email et son mot de passe");
+  const hashRow = (await sql`select admin_password_hash as h from users where id = ${afi.id}`)[0].h;
+  ok(hashRow.startsWith('scrypt$') && !hashRow.includes(adminPass), 'seule une empreinte scrypt est gardée');
+  ok((await call('/api/auth/admin', { body: { email: adminEmail, password: 'mauvais mot de passe' } })).status === 401, 'mauvais mot de passe refusé');
+  ok((await call('/api/auth/admin', { body: { email: 'inconnu@pepite.test', password: adminPass } })).status === 401, 'email inconnu refusé (même message)');
+  const adminLogin = await call('/api/auth/admin', { body: { email: adminEmail.toUpperCase(), password: adminPass } });
+  const adminCookie = sessionOf(adminLogin);
+  ok(adminLogin.status === 200 && adminLogin.data.user.isAdmin, 'connexion admin réussie (email en majuscules accepté)');
+  ok((await call('/admin', { cookie: adminCookie })).status === 200, "accès à l'administration avec cette session");
+  ok((await call('/api/admin/credentials', { cookie: afi.cookie, body: { email: adminEmail, password: 'un autre mot de passe long' } })).status === 403, "changement sans l'ancien mot de passe refusé");
+  ok((await call('/api/admin/credentials', { cookie: afi.cookie, body: { email: adminEmail, password: 'un autre mot de passe long', currentPassword: adminPass } })).status === 200, "changement avec l'ancien mot de passe accepté");
+  ok((await call('/api/auth/admin', { body: { email: adminEmail, password: adminPass } })).status === 401, "l'ancien mot de passe ne marche plus");
+  ok((await call('/admin')).location?.includes('/connexion/admin'), "sans session : renvoi vers la connexion admin");
+  await sql`update users set admin_email = null, admin_password_hash = null where id = ${afi.id}`;
+
+  console.log('\nLimite de cercles par organisateur');
+  const running = (await sql`select count(*)::int as n from circles where created_by = ${komlan.id} and status in ('forming', 'active')`)[0].n;
+  ok(running === 3, `Komlan organise ${running} cercles en cours`);
+  const fourth = await call('/api/circles', { cookie: komlan.cookie, body: { name: 'Quatrième', amount: 500, size: 3, frequency: 'weekly', newMembersLast: false, depositRequired: false } });
+  ok(fourth.status === 409 && fourth.data?.code === 'circle_limit', 'un 4e cercle en cours : refusé');
+  ok((await call(`/api/circles/${homo.data.id}`, { method: 'DELETE', cookie: twinCookie })).status === 403, "un simple membre ne peut pas supprimer le cercle");
+  const delStarted = await call(`/api/circles/${daily.id}`, { method: 'DELETE', cookie: komlan.cookie });
+  ok(delStarted.status === 409, `un cercle démarré ne peut pas être supprimé (${delStarted.status} ${JSON.stringify(delStarted.data)})`);
+  ok((await call(`/api/circles/${homo.data.id}`, { method: 'DELETE', cookie: komlan.cookie })).status === 200, "l'organisateur supprime un cercle pas encore démarré");
+  ok((await sql`select count(*)::int as n from circles where id = ${homo.data.id}`)[0].n === 0, 'cercle et membres effacés');
+  const again = await call('/api/circles', { cookie: komlan.cookie, body: { name: 'Quatrième', amount: 500, size: 3, frequency: 'weekly', newMembersLast: false, depositRequired: false } });
+  ok(again.status === 201, 'place libérée : nouveau cercle accepté');
+  const adminCircles = [];
+  for (let i = 0; i < 4; i++) {
+    adminCircles.push((await call('/api/circles', { cookie: afi.cookie, body: { name: `Admin ${i}`, amount: 500, size: 3, frequency: 'weekly', newMembersLast: false, depositRequired: false } })).status);
+  }
+  ok(adminCircles.every((s) => s === 201), 'un admin n\'est pas limité (5 cercles en cours)');
 
   console.log('\nNotifications sur le téléphone');
   const pushInfo = await call('/api/push', { cookie: komlan.cookie });

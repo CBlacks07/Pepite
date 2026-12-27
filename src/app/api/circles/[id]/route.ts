@@ -1,6 +1,7 @@
 import { requireMember } from '@/server/auth';
 import { db } from '@/server/db';
 import { HttpError, json, route, v } from '@/server/http';
+import { notifyCircleDeleted } from '@/server/notify';
 import { REMINDER_COOLDOWN_HOURS } from '@/lib/rules';
 
 // Détail d'un cercle, visible seulement par ses membres.
@@ -125,4 +126,16 @@ export const GET = route(async (request, params) => {
       sentAt: k.sent_at,
     })),
   });
+});
+
+// Supprimer un cercle pas encore démarré (organisateur seulement).
+export const DELETE = route(async (request, params) => {
+  const user = await requireMember(request);
+  const id = v.uuid(params.id, 'Cercle');
+  const sql = db();
+  const [c] = await sql`select name from circles where id = ${id}`;
+  if (!c) throw new HttpError(404, 'not_found', 'Ce cercle n\'existe plus.');
+  const rows = await sql`select member_id from delete_circle(${user.id}, ${id})`;
+  notifyCircleDeleted(rows.map((x) => x.member_id as string), c.name, user.displayName);
+  return json({ ok: true });
 });

@@ -139,6 +139,21 @@ export function notifyJoined(circleId: string, userId: string) {
   });
 }
 
+/** Un cercle pas encore démarré a été supprimé : ses membres l'apprennent. */
+export function notifyCircleDeleted(memberIds: string[], circle: string, organizer: string) {
+  if (!memberIds.length) return;
+  pushLater(async (): Promise<Out[]> => [
+    {
+      to: memberIds,
+      message: {
+        title: `${circle} a été supprimé`,
+        body: `${organizer} a supprimé le cercle avant le tirage de l'ordre. Aucun versement n'avait eu lieu.`,
+        url: '/app',
+      },
+    },
+  ]);
+}
+
 /** L'ordre est tiré : chacun apprend son tour et la date du premier versement. */
 export function notifyOrderDrawn(circleId: string, organizerId: string) {
   pushLater(async (): Promise<Out[]> => {
