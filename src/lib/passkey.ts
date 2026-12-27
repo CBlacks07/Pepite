@@ -38,6 +38,7 @@ export async function addPasskey(): Promise<boolean> {
   } catch (err) {
     const e = fromBrowser(err);
     if (!e) return false;
+    if (e instanceof ApiError && e.code === 'already') return true;
     throw e;
   }
   await api('/api/auth/passkey/register', { body: { response } });

@@ -3,15 +3,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { CircleCheck, Fingerprint, Trash2 } from './icons';
+import { CircleCheck, Fingerprint } from './icons';
 import { useToast } from './Toast';
-import { FormError, Spinner } from './ui';
+import { FormError, Spinner, SwitchRow } from './ui';
 import { api } from '@/lib/api';
-import { relative } from '@/lib/format';
 import { addPasskey, signInWithPasskey, usePasskeySupport } from '@/lib/passkey';
 import type { User } from '@/lib/types';
-
-type PasskeyRow = { id: string; label: string; backedUp: boolean; createdAt: string; lastUsedAt: string | null };
 
 /** Bouton « Me connecter avec mon empreinte » (page de connexion). */
 export function PasskeyLogin({ onSignedIn }: { onSignedIn: (user: User) => void }) {
@@ -98,100 +95,64 @@ export function PasskeyOffer() {
   );
 }
 
-/** Profil : les appareils qui peuvent se connecter par empreinte. */
+/** Profil : un interrupteur, rien d'autre. */
 export function PasskeySettings() {
   const supported = usePasskeySupport();
   const qc = useQueryClient();
   const toast = useToast();
   const q = useQuery({
     queryKey: ['passkeys'],
-    queryFn: () => api<{ passkeys: PasskeyRow[] }>('/api/auth/passkey'),
+    queryFn: () => api<{ passkeys: { id: string }[] }>('/api/auth/passkey'),
   });
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const keys = q.data?.passkeys ?? [];
+  const on = (q.data?.passkeys.length ?? 0) > 0;
 
-  async function add() {
-    setBusy('add');
+  async function toggle(next: boolean) {
+    setBusy(true);
     setError(null);
     try {
-      if (await addPasskey()) {
-        await qc.invalidateQueries({ queryKey: ['passkeys'] });
-        toast('Empreinte activée sur cet appareil.', Fingerprint);
+      if (next) {
+        if (await addPasskey()) toast('Empreinte activée.', Fingerprint);
+      } else {
+        for (const k of q.data?.passkeys ?? []) {
+          await api('/api/auth/passkey', { method: 'DELETE', body: { id: k.id } });
+        }
+        toast('Empreinte désactivée. Ton code de secours reste valable.', Fingerprint);
       }
     } catch (err) {
       setError(err);
     } finally {
-      setBusy(null);
+      await qc.invalidateQueries({ queryKey: ['passkeys'] });
+      setBusy(false);
     }
   }
 
-  async function remove(k: PasskeyRow) {
-    setBusy(k.id);
-    setError(null);
-    try {
-      await api('/api/auth/passkey', { method: 'DELETE', body: { id: k.id } });
-      await qc.invalidateQueries({ queryKey: ['passkeys'] });
-      toast(`Empreinte retirée : ${k.label}.`, Trash2);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setBusy(null);
-    }
+  if (!supported && !on) {
+    return (
+      <div className="card">
+        <p className="sub">Ce navigateur ne gère pas l'empreinte : garde bien ton code de secours.</p>
+      </div>
+    );
   }
 
   return (
-    <div className="card">
-      <div className="hstack">
-        <span className="itile">
-          <Fingerprint strokeWidth={1.9} aria-hidden />
-        </span>
-        <div>
-          <b>{keys.length ? 'Empreinte activée' : 'Te reconnecter sans code'}</b>
-          <div className="sub">
-            {keys.length
-              ? "Ces appareils se connectent avec l'empreinte, le visage ou le code du téléphone."
-              : "Active l'empreinte : ton téléphone te reconnaît, sans rien taper. Avec un compte Google ou iCloud, elle suit aussi sur ton prochain téléphone."}
-          </div>
-        </div>
-      </div>
-      {keys.length > 0 && (
-        <ul className="passkey-list">
-          {keys.map((k) => (
-            <li key={k.id}>
-              <span>
-                <b>{k.label}</b>
-                <span className="sub">
-                  Ajoutée {relative(k.createdAt)}
-                  {k.lastUsedAt ? `, utilisée ${relative(k.lastUsedAt)}` : ''}
-                  {k.backedUp ? ' · sauvegardée' : ''}
-                </span>
-              </span>
-              <button
-                type="button"
-                className="linkbtn text-danger"
-                disabled={busy !== null}
-                onClick={() => remove(k)}
-                aria-label={`Retirer ${k.label}`}
-              >
-                {busy === k.id ? <Spinner /> : <Trash2 strokeWidth={1.9} aria-hidden />}
-                Retirer
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+    <>
+      <SwitchRow
+        id="passkey-switch"
+        icon={busy ? <Spinner /> : <Fingerprint strokeWidth={1.9} aria-hidden />}
+        title="Me connecter avec mon empreinte"
+        text={
+          on
+            ? 'Activée. Ton téléphone te reconnaît (empreinte, visage ou code du téléphone), sans rien taper.'
+            : 'Plus besoin de taper ton code : ton téléphone te reconnaît.'
+        }
+        checked={on}
+        onChange={(v) => {
+          if (!busy && !q.isLoading) void toggle(v);
+        }}
+      />
       <FormError error={error ?? q.error} />
-      {supported ? (
-        <div className="btn-row">
-          <button type="button" className={keys.length ? 'btn ghost' : 'btn'} onClick={add} disabled={busy !== null}>
-            {busy === 'add' ? <Spinner /> : <Fingerprint strokeWidth={1.9} aria-hidden />}
-            {keys.length ? 'Ajouter cet appareil' : "Activer l'empreinte"}
-          </button>
-        </div>
-      ) : (
-        <p className="sub m-t10">Ce navigateur ne gère pas la connexion par empreinte : garde bien ton code de secours.</p>
-      )}
-    </div>
+    </>
   );
 }

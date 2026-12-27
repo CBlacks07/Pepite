@@ -2387,24 +2387,6 @@ textarea.input {
   width: 22px;
   height: 22px;
 }
-.passkey-list {
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 0;
-}
-.passkey-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
-}
-.passkey-list li > span {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
 .pick-list {
   display: grid;
   gap: 8px;

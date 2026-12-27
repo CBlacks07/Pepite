@@ -250,7 +250,7 @@ export default function Profil() {
           <h2 className="section-h">Ton numéro WhatsApp</h2>
           <WhatsappForm initial={d.user.whatsapp} />
 
-          <h2 className="section-h">Connexion par empreinte</h2>
+          <h2 className="section-h">Empreinte</h2>
           <PasskeySettings />
 
           <h2 className="section-h">Autre appareil</h2>
